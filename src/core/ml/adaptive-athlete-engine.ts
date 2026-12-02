@@ -193,6 +193,10 @@ export interface AthleteMLInput {
   checkinsLast28Days: HistoricalCheckinSample[];
   recoveryAttitudesLast7Days: LoggedRecoveryAttitude[];
   dailyHabitRechargesLast7Days?: DailyHabitRechargeSample[];
+  /** Taxa de adesão aos hábitos saudáveis nos últimos 7 dias (0..100), quando há hábitos ativos */
+  habitsAdherence7dPercent?: number | null;
+  /** Quantidade de hábitos saudáveis ativos configurados pelo usuário */
+  activeHabitsCount?: number;
   todayDateStr: string;
   /** Calibração científica de onboarding (§Fase 2) — substitui o cold-start heurístico */
   eaCalibration?: Pick<
@@ -264,6 +268,12 @@ function daysBetween(dateA: string, dateB: string): number {
   const a = new Date(`${dateA}T12:00:00Z`).getTime();
   const b = new Date(`${dateB}T12:00:00Z`).getTime();
   return Math.round(Math.abs(b - a) / (24 * 3600 * 1000));
+}
+
+function daysSince(pastDate: string, todayDate: string): number {
+  const past = new Date(`${pastDate}T12:00:00Z`).getTime();
+  const today = new Date(`${todayDate}T12:00:00Z`).getTime();
+  return Math.max(0, Math.round((today - past) / (24 * 3600 * 1000)));
 }
 
 /**
@@ -393,9 +403,26 @@ export function learnAdaptiveAthleteProfile(
     }
   }
 
+  // Modulação da velocidade de recuperação pela adesão real aos Hábitos Vitais (7d)
+  const hasTrackedHabits =
+    (input.activeHabitsCount ?? 0) > 0 &&
+    typeof input.habitsAdherence7dPercent === "number";
+  const habitVelocityDelta = hasTrackedHabits
+    ? input.habitsAdherence7dPercent! >= 75
+      ? 0.08
+      : input.habitsAdherence7dPercent! < 40
+        ? -0.07
+        : 0
+    : 0;
+
   const recoveryVelocityMultiplier =
-    Math.round(clamp(weightedAlphaNum / weightedAlphaDen, 0.75, 1.35) * 100) /
-    100;
+    Math.round(
+      clamp(
+        weightedAlphaNum / weightedAlphaDen + habitVelocityDelta,
+        0.75,
+        1.35
+      ) * 100
+    ) / 100;
   const recoveryGainMultiplier =
     Math.round(clamp(weightedBetaNum / weightedBetaDen, 0.85, 1.38) * 100) /
     100;
@@ -440,7 +467,7 @@ export function learnAdaptiveAthleteProfile(
   const tauDecayDays = 1.65 * recoveryVelocityMultiplier;
 
   for (const s of input.sessionsLast28Days) {
-    const ageDays = daysBetween(s.date, input.todayDateStr);
+    const ageDays = daysSince(s.date, input.todayDateStr);
     if (minDaysSinceWorkout === null || ageDays < minDaysSinceWorkout) {
       minDaysSinceWorkout = ageDays;
     }
@@ -502,23 +529,26 @@ export function learnAdaptiveAthleteProfile(
       ? clamp(Math.round((circadianClearedEa / raw7DayDrainEa) * 100), 0, 96)
       : 100;
 
-  // Impacto do Check-in Matinal nos últimos 7 dias: dormir e acordar sempre representa recuperação noturna (+EA),
-  // nunca um dreno que reduz a EA do usuário ao preencher o check-in pela manhã.
+  // Impacto Bidirecional do Check-in Matinal:
+  // - Sono regular/bom (3..5) devolve recuperação noturna (+EA).
+  // - Sinais de fadiga aguda no check-in de HOJE (sono 1–2, energia 1–2, dor muscular 1–2 ou estresse 1–2)
+  //   aplicam débito alostático real (-EA) para que a bateria reflita como o corpo realmente está.
+  let allostaticDrainEa = 0;
   for (const chk of checkinsSorted) {
-    if (daysBetween(chk.localDate, input.todayDateStr) < 7) {
+    const ageDays = daysSince(chk.localDate, input.todayDateStr);
+    if (ageDays < 7) {
+      const recencyWeight = ageDays === 0 ? 1.0 : ageDays === 1 ? 0.45 : 0.2;
       const baseOvernightGain =
         chk.sleepQuality >= 5
-          ? 105
+          ? 110
           : chk.sleepQuality === 4
-            ? 75
+            ? 80
             : chk.sleepQuality === 3
               ? 50
-              : chk.sleepQuality === 2
-                ? 25
-                : 0;
+              : 0;
       if (baseOvernightGain > 0) {
         const sleepBonus = Math.round(
-          baseOvernightGain * recoveryGainMultiplier
+          baseOvernightGain * recencyWeight * recoveryGainMultiplier
         );
         recoveryRechargeEa += sleepBonus;
         ledgerEntries.push({
@@ -528,13 +558,37 @@ export function learnAdaptiveAthleteProfile(
               ? "Sono Profundo Restaurador (Check-in)"
               : chk.sleepQuality === 4
                 ? "Sono Reparador (Check-in)"
-                : chk.sleepQuality === 3
-                  ? "Recuperação Noturna (Check-in)"
-                  : "Recuperação Noturna Parcial (Check-in)",
+                : "Recuperação Noturna (Check-in)",
           date: chk.localDate,
           deltaEa: sleepBonus,
           category: "sleep_recharge",
         });
+      }
+
+      if (ageDays === 0) {
+        let todayDeficit = 0;
+        if (chk.sleepQuality <= 1) todayDeficit += 190;
+        else if (chk.sleepQuality === 2) todayDeficit += 95;
+
+        if (chk.energyLevel <= 1) todayDeficit += 130;
+        else if (chk.energyLevel === 2) todayDeficit += 65;
+
+        if (chk.muscleFreshness <= 1) todayDeficit += 130;
+        else if (chk.muscleFreshness === 2) todayDeficit += 65;
+
+        if (chk.moodLevel <= 1) todayDeficit += 100;
+        else if (chk.moodLevel === 2) todayDeficit += 50;
+
+        if (todayDeficit > 0) {
+          allostaticDrainEa += todayDeficit;
+          ledgerEntries.push({
+            id: `allostatic_deficit_${chk.localDate}`,
+            labelPt: "Débito de Sono / Fadiga (Check-in Hoje)",
+            date: chk.localDate,
+            deltaEa: -todayDeficit,
+            category: "stress_drain",
+          });
+        }
       }
     }
   }
@@ -593,10 +647,10 @@ export function learnAdaptiveAthleteProfile(
     );
     const postStimulusRestDays = Math.max(
       0,
-      Math.min(3, spanSinceEarliest - activeDaysLast7.size)
+      Math.min(2, spanSinceEarliest - activeDaysLast7.size)
     );
     if (postStimulusRestDays > 0) {
-      const restBonusPerDay = Math.round(50 * recoveryVelocityMultiplier);
+      const restBonusPerDay = Math.round(35 * recoveryVelocityMultiplier);
       const totalRestBonus = postStimulusRestDays * restBonusPerDay;
       recoveryRechargeEa += totalRestBonus;
       ledgerEntries.push({
@@ -609,8 +663,27 @@ export function learnAdaptiveAthleteProfile(
     }
   }
 
-  const trainingDrainEa = residualAcuteDrainEa;
-  const rawNetSpentEa = Math.max(0, trainingDrainEa - recoveryRechargeEa);
+  // Débito de Base Biológica quando o atleta possui hábitos vitais ativos mas está abaixo de 40% na semana
+  if (hasTrackedHabits && input.habitsAdherence7dPercent! < 40) {
+    const habitDebtEa = 75;
+    allostaticDrainEa += habitDebtEa;
+    ledgerEntries.push({
+      id: `habit_debt_${input.todayDateStr}`,
+      labelPt: `Débito de Base Biológica (${input.habitsAdherence7dPercent}% hábitos 7d)`,
+      date: input.todayDateStr,
+      deltaEa: -habitDebtEa,
+      category: "stress_drain",
+    });
+  }
+
+  // Demanda basal diária do organismo (carga cognitiva/postural antes de confirmar sono e hábitos do dia),
+  // evitando que a bateria fique travada em 100% e permitindo resposta imediata ao marcar hábitos (+EA).
+  const basalDailyLoadEa = Math.round(personalCapacityEa * 0.1);
+  const trainingDrainEa = residualAcuteDrainEa + allostaticDrainEa;
+  const rawNetSpentEa = Math.max(
+    0,
+    trainingDrainEa + basalDailyLoadEa - recoveryRechargeEa
+  );
 
   // Curva Alostática Vital (Selye / McEwen): um organismo vivo NUNCA chega a 0 EA ("bateria morta").
   // Até 55% da capacidade pessoal, o consumo é linear e sensível; acima disso, entra em amortecimento
@@ -671,6 +744,22 @@ export function learnAdaptiveAthleteProfile(
       explanationPt:
         "Nenhum desgaste residual ativo nos últimos dias; sistemas energético e neuromuscular 100% recarregados.",
       tone: "positive",
+    });
+  }
+
+  if (hasTrackedHabits) {
+    const pct = input.habitsAdherence7dPercent!;
+    energyFactors.push({
+      id: "habits_health_base",
+      labelPt: "Base de Saúde (Hábitos 7d)",
+      valuePt: `${pct}% adesão`,
+      explanationPt:
+        pct >= 75
+          ? "Alta constância em hidratação, sono e rotina acelera sua regeneração entre treinos."
+          : pct >= 40
+            ? "Rotina de hábitos em equilíbrio; elevar acima de 75% acelera ainda mais sua evolução física."
+            : "Baixa adesão aos hábitos vitais na semana gera débito de recuperação (-75 EA).",
+      tone: pct >= 75 ? "positive" : pct >= 40 ? "neutral" : "caution",
     });
   }
 

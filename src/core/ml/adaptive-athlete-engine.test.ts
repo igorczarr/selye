@@ -206,4 +206,61 @@ describe("Phase 14 - Individual Machine Learning Adaptive Athlete Engine (EA)", 
       `Mesmo em sobrecarga extrema no mesmo dia, a bateria nunca deve zerar (${extremeSameDay.reservePercent}% · ${extremeSameDay.availableReserveEa} EA)`
     );
   });
+
+  test("EA não fica travada em 100%: hábitos elevam a reserva e check-in ruim (sono/energia 1-2) reduz a bateria", () => {
+    const restedNoInputs = learnAdaptiveAthleteProfile({
+      experienceLevel: "intermediate",
+      targetDaysPerWeek: 4,
+      currentWeeklyStreak: 1,
+      sessionsLast28Days: [],
+      checkinsLast28Days: [],
+      recoveryAttitudesLast7Days: [],
+      todayDateStr: "2026-12-02",
+    });
+
+    const withDailyHabits = learnAdaptiveAthleteProfile({
+      experienceLevel: "intermediate",
+      targetDaysPerWeek: 4,
+      currentWeeklyStreak: 1,
+      sessionsLast28Days: [],
+      checkinsLast28Days: [],
+      recoveryAttitudesLast7Days: [],
+      dailyHabitRechargesLast7Days: [
+        { localDate: "2026-12-02", labelPt: "4L de água", eaImpact: 50 },
+        { localDate: "2026-12-02", labelPt: "10 min de sol", eaImpact: 45 },
+      ],
+      todayDateStr: "2026-12-02",
+    });
+
+    const withPoorCheckin = learnAdaptiveAthleteProfile({
+      experienceLevel: "intermediate",
+      targetDaysPerWeek: 4,
+      currentWeeklyStreak: 1,
+      sessionsLast28Days: [],
+      checkinsLast28Days: [
+        {
+          localDate: "2026-12-02",
+          sleepQuality: 1,
+          energyLevel: 1,
+          muscleFreshness: 2,
+          moodLevel: 2,
+        },
+      ],
+      recoveryAttitudesLast7Days: [],
+      todayDateStr: "2026-12-02",
+    });
+
+    assert.ok(
+      restedNoInputs.reservePercent < 100,
+      `Sem confirmar sono/hábitos do dia, a bateria deve partir abaixo de 100% (${restedNoInputs.reservePercent}%)`
+    );
+    assert.ok(
+      withDailyHabits.availableReserveEa > restedNoInputs.availableReserveEa,
+      `Concluir hábitos saudáveis deve elevar a EA visivelmente (${restedNoInputs.availableReserveEa} -> ${withDailyHabits.availableReserveEa})`
+    );
+    assert.ok(
+      withPoorCheckin.availableReserveEa < restedNoInputs.availableReserveEa - 200,
+      `Check-in com sono e energia 1/5 deve reduzir a EA real (${restedNoInputs.availableReserveEa} -> ${withPoorCheckin.availableReserveEa})`
+    );
+  });
 });

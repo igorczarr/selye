@@ -8,6 +8,7 @@ import {
   Dumbbell,
   CalendarDays,
   Activity,
+  User,
   Plus,
   PlusCircle,
   Zap,
@@ -48,6 +49,13 @@ const PILL_ITEMS = [
     href: "/evolucao",
     matchPrefixes: ["/evolucao", "/performance", "/analytics"],
     icon: Activity,
+  },
+  {
+    id: "perfil",
+    label: "Perfil",
+    href: "/perfil",
+    matchPrefixes: ["/perfil", "/comunidade", "/equipes", "/integracoes"],
+    icon: User,
   },
 ] as const;
 

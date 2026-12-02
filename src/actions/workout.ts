@@ -36,7 +36,7 @@ import {
 } from "@/core/ml/adaptive-athlete-engine";
 import { generatePerformanceRecommendations } from "@/core/performance/recommendations-engine";
 import { getWeekdayLabelPt } from "@/lib/week";
-import { getLocalTodayDateStr } from "@/lib/date";
+import { getLocalJsDay, getLocalTodayDateStr } from "@/lib/date";
 import { getUserRoutines } from "./routines";
 import { dispatchSmartNotification } from "./notifications";
 import { evaluateAndUnlockAchievements } from "./achievements";
@@ -212,7 +212,7 @@ export async function getOrCreateDemoUser() {
   await db.insert(schema.weeklyGoals).values({
     userId: newUser.id,
     targetDaysPerWeek: 4,
-    effectiveFrom: new Date().toISOString().split("T")[0],
+    effectiveFrom: getLocalTodayDateStr(),
   });
 
   return newUser;
@@ -295,7 +295,7 @@ export async function getDashboardData() {
       .from(schema.bodyMetrics)
       .where(eq(schema.bodyMetrics.userId, user.id))
       .orderBy(desc(schema.bodyMetrics.recordedAt))
-      .limit(60),
+      .limit(250),
     db
       .select({
         localDate: schema.dailyHabitLogs.localDate,
@@ -337,19 +337,19 @@ export async function getDashboardData() {
     }
   }
   for (const sess of completedSessions) {
-    const dt = (sess.finishedAt || sess.startedAt).toISOString().split("T")[0];
+    const dt = getLocalTodayDateStr(new Date(sess.finishedAt || sess.startedAt));
     dateSet.add(dt);
   }
   const uniqueDates = Array.from(dateSet).sort();
 
   // Dias ativos no ano corrente (ex: 2026)
-  const currentYearPrefix = `${now.getFullYear()}-`;
+  const currentYearPrefix = `${today.slice(0, 4)}-`;
   const activeDaysInYear = uniqueDates.filter((d) =>
     d.startsWith(currentYearPrefix)
   ).length;
 
   // Dias ativos nos últimos 28 dias -> frequência média semanal
-  const past28Str = past28Days.toISOString().split("T")[0];
+  const past28Str = getLocalTodayDateStr(past28Days);
   const activeDaysLast28 = uniqueDates.filter((d) => d >= past28Str).length;
   const weeklyFrequencyAvg =
     Math.round((activeDaysLast28 / 4) * 10) / 10;
@@ -453,7 +453,7 @@ export async function getDashboardData() {
   for (let i = 0; i < 7; i++) {
     const d = new Date(now);
     d.setDate(now.getDate() - i);
-    const key = d.toISOString().split("T")[0];
+    const key = getLocalTodayDateStr(d);
     if ((dailyLoads.get(key) || 0) > 0) {
       consecutiveDays++;
     } else if (i > 0) {
@@ -461,9 +461,11 @@ export async function getDashboardData() {
     }
   }
 
-  const weekAgoTime = now.getTime() - 7 * 24 * 3600 * 1000;
+  const past7Date = new Date(now);
+  past7Date.setDate(now.getDate() - 6);
+  const past7CutoffStr = getLocalTodayDateStr(past7Date);
   const last7Sessions = sessionLoadInputs.filter(
-    (s) => new Date(s.date).getTime() >= weekAgoTime
+    (s) => s.date >= past7CutoffStr
   );
   const avgRpe =
     last7Sessions.length > 0
@@ -487,7 +489,7 @@ export async function getDashboardData() {
   let restingHrBpm: number | null = null;
 
   for (const row of bodyMetricsRows) {
-    const recDate = new Date(row.recordedAt).toISOString().split("T")[0];
+    const recDate = getLocalTodayDateStr(new Date(row.recordedAt));
     if (row.metricType === "resting_hr" && restingHrBpm === null) {
       restingHrBpm = row.valueNumeric;
     } else if (row.metricType === "morning_checkin") {
@@ -556,6 +558,23 @@ export async function getDashboardData() {
       labelPt: r.title,
       eaImpact: r.eaImpact || 40,
     })),
+    activeHabitsCount: new Set(dailyHabitLogRows.map((r) => r.title)).size,
+    habitsAdherence7dPercent:
+      dailyHabitLogRows.length > 0
+        ? Math.min(
+            100,
+            Math.round(
+              (dailyHabitLogRows.filter(
+                (r) => String(r.localDate).slice(0, 10) >= past7CutoffStr
+              ).length /
+                Math.max(
+                  1,
+                  new Set(dailyHabitLogRows.map((r) => r.title)).size * 7
+                )) *
+                100
+            )
+          )
+        : null,
     todayDateStr: today,
   });
 
@@ -651,7 +670,7 @@ export async function getDashboardData() {
     routines: schedulableRoutines,
     recentActivities: recentCompletedForScheduler,
     todayDateStr: today,
-    todayJsDay: now.getDay(),
+    todayJsDay: getLocalJsDay(now),
     recoveryBudgetUsagePercent: recoveryBudget.usagePercent,
   });
 
@@ -727,7 +746,7 @@ export async function getDashboardData() {
   for (let i = 6; i >= 0; i--) {
     const d = new Date(now);
     d.setDate(now.getDate() - i);
-    const dateKey = d.toISOString().split("T")[0];
+    const dateKey = getLocalTodayDateStr(d);
     last7DaysChart.push({
       date: dateKey,
       dayName: getWeekdayLabelPt(d, "short"),
@@ -1110,7 +1129,7 @@ export async function logFreeActivity(input: FreeActivityInput) {
   const dateStr =
     input.localDate && /^\d{4}-\d{2}-\d{2}$/.test(input.localDate)
       ? input.localDate
-      : new Date().toISOString().split("T")[0];
+      : getLocalTodayDateStr();
 
   const finishedAt = new Date(`${dateStr}T12:00:00Z`);
   const startedAt = new Date(finishedAt.getTime() - duration * 60_000);
@@ -1186,7 +1205,7 @@ export async function logFreeActivity(input: FreeActivityInput) {
 
   await evaluateAndUnlockAchievements(user.id);
 
-  if (dateStr === new Date().toISOString().split("T")[0]) {
+  if (dateStr === getLocalTodayDateStr()) {
     const { autoSyncTodayPlanCommitment } = await import("./planning");
     await autoSyncTodayPlanCommitment("workout");
   }
@@ -1300,7 +1319,7 @@ export async function submitMorningCheckin(input: MorningCheckinInput) {
       const parsed = row.notes ? JSON.parse(row.notes) : null;
       return (
         parsed?.localDate === todayStr ||
-        new Date(row.recordedAt).toISOString().split("T")[0] === todayStr
+        getLocalTodayDateStr(new Date(row.recordedAt)) === todayStr
       );
     } catch {
       return false;

@@ -5,6 +5,7 @@ import * as schema from "@/db/schema";
 import { eq, desc, and, gte } from "drizzle-orm";
 import { getOrCreateDemoUser } from "./workout";
 import { getWeekdayLabelPt } from "@/lib/week";
+import { getLocalTodayDateStr } from "@/lib/date";
 import {
   calculateSessionLoad,
   aggregateDailyLoads,
@@ -50,7 +51,7 @@ export async function getPerformanceOverview() {
       : 45;
 
     return {
-      date: new Date(s.startedAt).toISOString().split("T")[0],
+      date: getLocalTodayDateStr(new Date(s.startedAt)),
       durationMinutes,
       rpe: s.rpeSession || 7,
       modality: s.modalityCode,
@@ -72,7 +73,7 @@ export async function getPerformanceOverview() {
   for (let i = 0; i < 7; i++) {
     const d = new Date(now);
     d.setDate(now.getDate() - i);
-    const dateKey = d.toISOString().split("T")[0];
+    const dateKey = getLocalTodayDateStr(d);
     if (dailyLoads.has(dateKey) && (dailyLoads.get(dateKey) || 0) > 0) {
       consecutiveDays++;
     } else if (i > 0) {
@@ -107,7 +108,7 @@ export async function getPerformanceOverview() {
   for (let i = 6; i >= 0; i--) {
     const d = new Date(now);
     d.setDate(now.getDate() - i);
-    const dateKey = d.toISOString().split("T")[0];
+    const dateKey = getLocalTodayDateStr(d);
     last7DaysChart.push({
       date: dateKey,
       dayName: getWeekdayLabelPt(d, "short"),

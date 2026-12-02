@@ -5,6 +5,7 @@ import { db } from "@/db";
 import * as schema from "@/db/schema";
 import { eq, desc, inArray, and } from "drizzle-orm";
 import { getOrCreateDemoUser } from "./workout";
+import { getUserHealthyHabitsSnapshot } from "./habits";
 import {
   aggregateDailyLoads,
   calculateACWR,
@@ -28,6 +29,7 @@ import {
   getIsoWeekStart,
 } from "@/core/consistency/streak-calculator";
 import { getWeekdayLabelPt, jsDayToMondayIndex } from "@/lib/week";
+import { getLocalTodayDateStr } from "@/lib/date";
 import {
   learnAdaptiveAthleteProfile,
   RECOVERY_ATTITUDE_MAP,
@@ -105,6 +107,15 @@ export interface EvolutionData {
     rpeSession: number | null;
     loadUa: number;
   }[];
+  habitsHealthImpact: {
+    totalActiveCount: number;
+    completedTodayCount: number;
+    adherence7dPercent: number;
+    currentStreakDays: number;
+    healthStatusLabelPt: string;
+    healthTone: "positive" | "neutral" | "caution";
+    correlationSummaryPt: string;
+  };
 }
 
 export async function getEvolutionData(): Promise<EvolutionData> {
@@ -116,11 +127,11 @@ export async function getEvolutionData(): Promise<EvolutionData> {
 
   const user = await getOrCreateDemoUser();
   const now = new Date();
-  const todayStr = now.toISOString().split("T")[0];
+  const todayStr = getLocalTodayDateStr(now);
   const past28Days = new Date(now);
   past28Days.setDate(now.getDate() - 28);
-  const past28Str = past28Days.toISOString().split("T")[0];
-  const currentYearPrefix = `${now.getFullYear()}-`;
+  const past28Str = getLocalTodayDateStr(past28Days);
+  const currentYearPrefix = `${todayStr.slice(0, 4)}-`;
 
   const [
     workouts,
@@ -160,7 +171,7 @@ export async function getEvolutionData(): Promise<EvolutionData> {
       .from(schema.bodyMetrics)
       .where(eq(schema.bodyMetrics.userId, user.id))
       .orderBy(desc(schema.bodyMetrics.recordedAt))
-      .limit(60),
+      .limit(250),
     db
       .select()
       .from(schema.profiles)
@@ -229,7 +240,7 @@ export async function getEvolutionData(): Promise<EvolutionData> {
       : 45;
     const durationMinutes = Math.min(180, Math.max(15, rawElapsedMin));
     return {
-      date: new Date(s.startedAt).toISOString().split("T")[0],
+      date: getLocalTodayDateStr(new Date(s.startedAt)),
       durationMinutes,
       rpe: s.rpeSession || 7,
       modality: s.modalityCode,
@@ -243,7 +254,7 @@ export async function getEvolutionData(): Promise<EvolutionData> {
   for (let i = 0; i < 14; i++) {
     const d = new Date(now);
     d.setDate(now.getDate() - i);
-    const key = d.toISOString().split("T")[0];
+    const key = getLocalTodayDateStr(d);
     if ((dailyLoads.get(key) || 0) > 0) {
       consecutiveDays++;
     } else if (i > 0) {
@@ -251,9 +262,11 @@ export async function getEvolutionData(): Promise<EvolutionData> {
     }
   }
 
-  const weekAgoMs = now.getTime() - 7 * 24 * 3600 * 1000;
+  const past7Date = new Date(now);
+  past7Date.setDate(now.getDate() - 6);
+  const past7CutoffStr = getLocalTodayDateStr(past7Date);
   const last7Sessions = sessionLoadInputs.filter(
-    (s) => new Date(s.date).getTime() >= weekAgoMs
+    (s) => s.date >= past7CutoffStr
   );
   const averageRpe =
     last7Sessions.length > 0
@@ -274,7 +287,7 @@ export async function getEvolutionData(): Promise<EvolutionData> {
   let restingHrBpm: number | null = null;
 
   for (const row of recentBodyMetrics) {
-    const recDate = new Date(row.recordedAt).toISOString().split("T")[0];
+    const recDate = getLocalTodayDateStr(new Date(row.recordedAt));
     if (
       row.metricType === "regenerative_week_shield" &&
       row.valueNumeric > 0 &&
@@ -334,6 +347,9 @@ export async function getEvolutionData(): Promise<EvolutionData> {
     targetDaysPerWeek,
   });
 
+  const habitsSnapshot = await getUserHealthyHabitsSnapshot(user.id);
+  const habitsAdherence = habitsSnapshot.adherence7dPercent;
+
   const adaptiveProfile = learnAdaptiveAthleteProfile({
     experienceLevel: userProfileRows[0]?.experienceLevel || "intermediate",
     targetDaysPerWeek,
@@ -358,6 +374,9 @@ export async function getEvolutionData(): Promise<EvolutionData> {
       labelPt: r.title,
       eaImpact: r.eaImpact || 40,
     })),
+    activeHabitsCount: habitsSnapshot.totalActiveCount,
+    habitsAdherence7dPercent:
+      habitsSnapshot.totalActiveCount > 0 ? habitsAdherence : null,
     todayDateStr: todayStr,
   });
 
@@ -371,7 +390,7 @@ export async function getEvolutionData(): Promise<EvolutionData> {
 
   const yesterdayDate = new Date(now);
   yesterdayDate.setDate(now.getDate() - 1);
-  const yesterdayStr = yesterdayDate.toISOString().split("T")[0];
+  const yesterdayStr = getLocalTodayDateStr(yesterdayDate);
   const yesterdayLoadUa = dailyLoads.get(yesterdayStr) || 0;
   const yesterdaySession = sessionLoadInputs.find(
     (s) => s.date === yesterdayStr
@@ -403,7 +422,7 @@ export async function getEvolutionData(): Promise<EvolutionData> {
   for (let i = 27; i >= 0; i--) {
     const d = new Date(now);
     d.setDate(now.getDate() - i);
-    const dateKey = d.toISOString().split("T")[0];
+    const dateKey = getLocalTodayDateStr(d);
     last28DaysChart.push({
       date: dateKey,
       shortDate: `${String(d.getDate()).padStart(2, "0")}/${String(
@@ -753,5 +772,35 @@ export async function getEvolutionData(): Promise<EvolutionData> {
         loadUa,
       };
     }),
+    habitsHealthImpact: {
+      totalActiveCount: habitsSnapshot.totalActiveCount,
+      completedTodayCount: habitsSnapshot.completedTodayCount,
+      adherence7dPercent: habitsAdherence,
+      currentStreakDays: habitsSnapshot.currentStreakDays,
+      healthStatusLabelPt:
+        habitsSnapshot.totalActiveCount === 0
+          ? "Sem hábitos ativos"
+          : habitsAdherence >= 75
+            ? "Base Biológica Ótima"
+            : habitsAdherence >= 40
+              ? "Base em Construção"
+              : "Débito de Base Biológica",
+      healthTone:
+        habitsSnapshot.totalActiveCount === 0
+          ? "neutral"
+          : habitsAdherence >= 75
+            ? "positive"
+            : habitsAdherence >= 40
+              ? "neutral"
+              : "caution",
+      correlationSummaryPt:
+        habitsSnapshot.totalActiveCount === 0
+          ? "Ative sua rotina de hábitos saudáveis no Perfil para o Selye cruzar sua saúde diária com sua velocidade de recuperação e evolução nos treinos."
+          : habitsAdherence >= 75
+            ? `Com ${habitsAdherence}% de adesão nos últimos 7 dias, sua velocidade de recuperação está acelerada (${adaptiveProfile.recoveryVelocityMultiplier.toFixed(2)}×), sustentando sua evolução com menor desgaste.`
+            : habitsAdherence >= 40
+              ? `Sua adesão de ${habitsAdherence}% em 7 dias mantém a recuperação estável (${adaptiveProfile.recoveryVelocityMultiplier.toFixed(2)}×). Subir acima de 75% acelera a absorção dos treinos.`
+              : `Adesão baixa (${habitsAdherence}% em 7d) está gerando débito de recuperação (-75 EA) e freando seus ganhos físicos. Retomar água, sono e mobilidade destrava sua bateria.`,
+    },
   };
 }

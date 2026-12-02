@@ -31,11 +31,6 @@ const SELYE_WORD_PATHS = [
   "M296 7 H264 V66 H297 M264 36 H290",
 ] as const;
 
-/** Ícone vetorial de pulso/adaptação para a linha de telemetria (mesma gramática do Pós-Treino). */
-const PULSE_VECTOR_PATHS = [
-  "M3 14 H9 L13 5 L18 23 L22 14 H29",
-] as const;
-
 /** Aspas geométricas escultóricas (dupla abertura). */
 const QUOTE_GLYPH_PATHS = [
   "M0 32 L11 0 H26 L18 32 Z",
@@ -493,44 +488,14 @@ export async function renderDailyQuoteStoryCanvas({
   setCanvasTracking(ctx, 0);
   ctx.restore();
 
-  // 4. ZONA INFERIOR — Assinatura de Telemetria Pós-Treino (y = 1656..1804)
-  const footerRuleY = 1656;
+  // 4. ZONA INFERIOR — Telemetria Minimalista Pós-Treino (y = 1712..1800)
+  const footerRuleY = 1712;
   ctx.strokeStyle = "rgba(244, 243, 239, 0.14)";
   ctx.lineWidth = 1.5;
   ctx.beginPath();
   ctx.moveTo(X_LEFT, footerRuleY);
   ctx.lineTo(X_RIGHT, footerRuleY);
   ctx.stroke();
-
-  const statusY = footerRuleY + 48;
-  ctx.save();
-  ctx.translate(X_LEFT, statusY - 17);
-  ctx.scale(0.72, 0.72);
-  ctx.strokeStyle = "#C7F000";
-  ctx.lineWidth = 3;
-  ctx.lineCap = "round";
-  ctx.lineJoin = "round";
-  for (const d of PULSE_VECTOR_PATHS) {
-    ctx.stroke(new Path2D(d));
-  }
-  ctx.restore();
-
-  ctx.save();
-  ctx.font = `700 14.5px ${monoFont}`;
-  setCanvasTracking(ctx, 1.8);
-  ctx.textBaseline = "alphabetic";
-  const leadLabel = "CONSTÂNCIA ANUAL";
-  ctx.fillStyle = "#F4F3EF";
-  ctx.fillText(leadLabel, X_LEFT + 29, statusY);
-  const leadW = ctx.measureText(leadLabel).width;
-  ctx.fillStyle = "#9CA39E";
-  ctx.fillText(
-    ` · O TRAÇO DA ADAPTAÇÃO · ${dateStr}`,
-    X_LEFT + 29 + leadW,
-    statusY
-  );
-  setCanvasTracking(ctx, 0);
-  ctx.restore();
 
   // Dupla Métrica Monumental na Base (espelho 1:1 do Template Pós-Treino)
   const metricsBaseY = 1800;
@@ -581,46 +546,6 @@ export async function renderDailyQuoteStoryCanvas({
   ctx.font = `600 14px ${monoFont}`;
   ctx.fillStyle = "rgba(244, 243, 239, 0.88)";
   ctx.fillText("ATIVOS", stackX + 1, metricsBaseY - 5);
-  setCanvasTracking(ctx, 0);
-  ctx.restore();
-
-  // Âncora direita na base: progresso anual + assinatura de categoria
-  ctx.save();
-  const gaugeW = 196;
-  const gaugeX = X_RIGHT - gaugeW;
-  const gaugeY = metricsBaseY - 25;
-
-  ctx.textAlign = "right";
-  ctx.textBaseline = "alphabetic";
-  ctx.font = `700 13px ${monoFont}`;
-  setCanvasTracking(ctx, 1.8);
-  ctx.fillStyle = "#F4F3EF";
-  ctx.fillText(
-    `CICLO ${editorial.year} · ${editorial.yearProgressPercent}%`,
-    X_RIGHT,
-    gaugeY - 10
-  );
-
-  ctx.fillStyle = "rgba(244, 243, 239, 0.14)";
-  ctx.beginPath();
-  ctx.roundRect(gaugeX, gaugeY, gaugeW, 5, 2.5);
-  ctx.fill();
-
-  ctx.fillStyle = "#C7F000";
-  ctx.beginPath();
-  ctx.roundRect(
-    gaugeX,
-    gaugeY,
-    Math.max(12, (gaugeW * editorial.yearProgressPercent) / 100),
-    5,
-    2.5
-  );
-  ctx.fill();
-
-  ctx.font = `600 12.5px ${monoFont}`;
-  setCanvasTracking(ctx, 1.6);
-  ctx.fillStyle = "#9CA39E";
-  ctx.fillText("GESTÃO FÍSICA PESSOAL", X_RIGHT, metricsBaseY - 2);
   setCanvasTracking(ctx, 0);
   ctx.restore();
 
@@ -892,42 +817,16 @@ export function DailyQuoteStorySvgPreview({
         {quote.roleOrContext.toUpperCase().slice(0, 56)}
       </text>
 
-      {/* 3. ZONA INFERIOR — Telemetria Pós-Treino */}
+      {/* 3. ZONA INFERIOR — Telemetria Minimalista Pós-Treino */}
       <line
         x1="72"
-        y1="1656"
+        y1="1712"
         x2="1008"
-        y2="1656"
+        y2="1712"
         stroke="#F4F3EF"
         strokeOpacity="0.14"
         strokeWidth="1.5"
       />
-
-      <g transform="translate(72, 1687) scale(0.72)">
-        <g
-          fill="none"
-          stroke="#C7F000"
-          strokeWidth="3"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          {PULSE_VECTOR_PATHS.map((d) => (
-            <path key={d} d={d} />
-          ))}
-        </g>
-      </g>
-      <text
-        x="101"
-        y="1704"
-        fill="#9CA39E"
-        fontFamily="var(--font-plex-mono), ui-monospace, monospace"
-        fontSize="14.5"
-        fontWeight="700"
-        letterSpacing="1.8"
-      >
-        <tspan fill="#F4F3EF">CONSTÂNCIA ANUAL</tspan> · O TRAÇO DA ADAPTAÇÃO ·{" "}
-        {dateStr}
-      </text>
 
       <g transform="translate(72, 1800)">
         <text
@@ -1002,48 +901,6 @@ export function DailyQuoteStorySvgPreview({
         </g>
       </g>
 
-      {/* Âncora direita inferior */}
-      <text
-        x="1008"
-        y="1765"
-        textAnchor="end"
-        fill="#F4F3EF"
-        fontFamily="var(--font-plex-mono), ui-monospace, monospace"
-        fontSize="13"
-        fontWeight="700"
-        letterSpacing="1.8"
-      >
-        CICLO {editorial.year} · {editorial.yearProgressPercent}%
-      </text>
-      <rect
-        x="812"
-        y="1775"
-        width="196"
-        height="5"
-        rx="2.5"
-        fill="#F4F3EF"
-        fillOpacity="0.14"
-      />
-      <rect
-        x="812"
-        y="1775"
-        width={Math.max(12, Math.round((196 * editorial.yearProgressPercent) / 100))}
-        height="5"
-        rx="2.5"
-        fill="#C7F000"
-      />
-      <text
-        x="1008"
-        y="1798"
-        textAnchor="end"
-        fill="#9CA39E"
-        fontFamily="var(--font-plex-mono), ui-monospace, monospace"
-        fontSize="12.5"
-        fontWeight="600"
-        letterSpacing="1.6"
-      >
-        GESTÃO FÍSICA PESSOAL
-      </text>
     </svg>
   );
 }

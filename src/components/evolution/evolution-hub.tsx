@@ -284,6 +284,43 @@ export function EvolutionHub({
             adaptiveProfile={adaptiveProfile}
           />
 
+          {/* Saúde & Impacto dos Hábitos na Evolução Física */}
+          {data.habitsHealthImpact && (
+            <section className="card p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="min-w-0 space-y-1">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span
+                    className={`px-2 py-0.5 rounded-full text-[10px] font-mono font-bold ${
+                      data.habitsHealthImpact.healthTone === "positive"
+                        ? "bg-lima/20 text-accent-text"
+                        : data.habitsHealthImpact.healthTone === "caution"
+                          ? "bg-amber-500/15 text-amber-500"
+                          : "bg-foreground/8 text-muted"
+                    }`}
+                  >
+                    {data.habitsHealthImpact.healthStatusLabelPt}
+                  </span>
+                  {data.habitsHealthImpact.totalActiveCount > 0 && (
+                    <span className="t-data text-xs text-muted">
+                      {data.habitsHealthImpact.adherence7dPercent}% em 7d ·{" "}
+                      {data.habitsHealthImpact.completedTodayCount}/
+                      {data.habitsHealthImpact.totalActiveCount} hoje
+                    </span>
+                  )}
+                </div>
+                <p className="text-xs sm:text-sm text-muted leading-relaxed">
+                  {data.habitsHealthImpact.correlationSummaryPt}
+                </p>
+              </div>
+              <Link
+                href="/perfil#habitos"
+                className="btn btn-ghost h-9 px-3 text-xs font-mono shrink-0 self-start sm:self-center"
+              >
+                Ajustar Hábitos
+              </Link>
+            </section>
+          )}
+
           {/* KPIs da Modalidade & Indicador "Nos Trilhos?" (Fase 3) */}
           <ModalityKpiPanel
             dashboard={modalityKpiDashboard}

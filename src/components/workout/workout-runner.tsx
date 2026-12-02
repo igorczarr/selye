@@ -275,6 +275,7 @@ export function WorkoutRunner({
       setSession(null);
       setRestRemaining(null);
       setIsFinishedBannerOpen(true);
+      setIsPhotoModalOpen(true);
       router.refresh();
     });
   };

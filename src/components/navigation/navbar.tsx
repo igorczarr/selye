@@ -221,7 +221,7 @@ export function Navbar() {
       {/* Top Bar enxuta (56 px): Logo + Saudação + Barra de Pesquisa (⌘K) + Nova Ficha + Perfil */}
       <header className="w-full overflow-x-clip border-b border-line bg-surface/85 backdrop-blur-xl supports-[backdrop-filter]:bg-surface/75 sticky top-0 z-40">
         <div className="selye-container h-14 flex items-center justify-between gap-2 sm:gap-4 min-w-0">
-          {/* Esquerda: Logo + Saudação Contextual */}
+          {/* Esquerda: Logo */}
           <div className="flex items-center gap-3 min-w-0 shrink-0">
             <Link
               href="/"
@@ -234,10 +234,6 @@ export function Navbar() {
                 className="text-foreground hidden sm:block"
               />
             </Link>
-
-            <Suspense fallback={null}>
-              <HeaderGreeting fallbackName={snapshot?.userName} />
-            </Suspense>
           </div>
 
           {/* Centro: Barra de Pesquisa global (abre Command Palette ⌘K) */}

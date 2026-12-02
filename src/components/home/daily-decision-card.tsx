@@ -347,27 +347,11 @@ export function DailyDecisionCard({
               >
                 <Sun size={13} />
                 <span>
-                  {decision.hasCheckinToday ? "Check-in feito" : "Check-in (+EA)"}
+                  {decision.hasCheckinToday ? "Check-in feito" : "Check-in"}
                 </span>
               </button>
 
-              {/* Botão +EA Recarga */}
-              <button
-                type="button"
-                onClick={() => setOpenRechargeModal(true)}
-                className="h-8 px-2.5 rounded-lg bg-white/[0.08] hover:bg-white/[0.14] text-white border border-white/15 text-xs font-mono inline-flex items-center gap-1 transition-all cursor-pointer"
-                title="Hábitos de Recarga (+EA)"
-              >
-                <BatteryCharging size={13} className="text-lima" />
-                <span>+EA</span>
-                {loggedAttitudes.length > 0 && (
-                  <span className="px-1 py-0.2 rounded bg-lima text-grafite text-[9px] font-bold">
-                    {loggedAttitudes.length}
-                  </span>
-                )}
-              </button>
-
-              {/* Seta para expandir/recolher detalhes colocada junta */}
+              {/* Seta para expandir/recolher detalhes */}
               <button
                 type="button"
                 onClick={() => setIsExpanded((prev) => !prev)}
@@ -476,97 +460,63 @@ export function DailyDecisionCard({
                 <p className="text-xs text-nevoa leading-relaxed">
                   {activeHabitSuggestion.text}
                 </p>
-
-                <div className="pt-1.5 border-t border-white/10 flex flex-wrap items-center gap-1.5">
-                  <span className="text-[10px] font-mono text-nevoa uppercase tracking-wider mr-1">
-                    Atalhos:
-                  </span>
-                  {QUICK_HABIT_PRESETS.map((preset) => {
-                    const Icon = preset.icon;
-                    const isLogged = loggedAttitudes.includes(preset.code);
-                    return (
-                      <button
-                        key={preset.code}
-                        type="button"
-                        disabled={isPending}
-                        onClick={() => handleToggleAttitude(preset.code)}
-                        className={`h-6 px-2 rounded-full text-[10px] font-mono font-medium inline-flex items-center gap-1 transition-all cursor-pointer ${
-                          isLogged
-                            ? "bg-lima text-grafite font-bold"
-                            : "bg-white/[0.05] hover:bg-white/[0.10] text-nevoa hover:text-white border border-white/10"
-                        }`}
-                      >
-                        {isLogged ? (
-                          <Check size={10} strokeWidth={2.8} />
-                        ) : (
-                          <Icon size={10} className="text-lima" />
-                        )}
-                        <span>{preset.label}</span>
-                        <span className="opacity-75">+{preset.bonusEa}</span>
-                      </button>
-                    );
-                  })}
-                </div>
               </div>
             </div>
           )}
         </div>
       </section>
 
-      {/* Modal 1: Check-in Matinal via ModalPortal */}
+      {/* Modal 1: Check-in Matinal Compacto (Zero Scroll) */}
       <ModalPortal
         open={openCheckinModal}
         onClose={() => setOpenCheckinModal(false)}
         ariaLabel="Check-in Matinal"
-        maxWidthClass="sm:max-w-lg"
+        maxWidthClass="sm:max-w-md"
       >
         <form
           onSubmit={handleSaveCheckin}
-          className="w-full bg-surface border border-line rounded-2xl shadow-2xl p-5 sm:p-6 flex flex-col gap-4 max-h-[88dvh] overflow-y-auto"
+          className="w-full bg-surface border border-line rounded-2xl shadow-2xl p-4 sm:p-5 flex flex-col gap-3.5"
         >
-          <div className="flex items-start justify-between gap-3">
+          <div className="flex items-center justify-between gap-3">
             <div>
-              <span className="t-label !text-accent-text">
-                Prontidão Biológica · Check-in Matinal
+              <span className="text-[10px] font-mono uppercase tracking-wider text-accent-text font-bold">
+                Check-in Rápido · 1 a 5
               </span>
-              <h2 className="t-h2 mt-0.5">Como seu corpo acordou hoje?</h2>
-              <p className="text-xs text-muted mt-0.5">
-                Toque de 1 a 5 em cada item para calibrar a bateria do seu corpo (EA).
-              </p>
+              <h2 className="text-base font-bold text-foreground">
+                Como você acordou hoje?
+              </h2>
             </div>
-            <button
-              type="button"
-              onClick={() => setOpenCheckinModal(false)}
-              aria-label="Fechar check-in"
-              className="w-8 h-8 rounded-lg flex items-center justify-center text-muted hover:text-foreground hover:bg-foreground/5 cursor-pointer shrink-0"
-            >
-              <X size={16} />
-            </button>
+            <div className="flex items-center gap-2 shrink-0">
+              <span className="px-2.5 py-1 rounded-lg bg-noite text-lima font-mono text-sm font-bold">
+                {livePreviewScore}%
+              </span>
+              <button
+                type="button"
+                onClick={() => setOpenCheckinModal(false)}
+                aria-label="Fechar check-in"
+                className="w-8 h-8 rounded-lg flex items-center justify-center text-muted hover:text-foreground hover:bg-foreground/5 cursor-pointer"
+              >
+                <X size={16} />
+              </button>
+            </div>
           </div>
 
-          <div className="flex flex-col gap-3">
+          <div className="flex flex-col gap-2">
             {DIMENSIONS.map((dim) => {
               const Icon = dim.icon;
               const currentVal = form[dim.key];
-              const currentDesc =
-                dim.levels.find((l) => l.value === currentVal)?.desc || "";
 
               return (
                 <div
                   key={dim.key}
-                  className="rounded-xl border border-line p-3.5 bg-foreground/[0.02] flex flex-col gap-2"
+                  className="rounded-xl border border-line px-3 py-2.5 bg-foreground/[0.02] flex items-center justify-between gap-2.5"
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-semibold text-foreground inline-flex items-center gap-1.5">
-                      <Icon size={14} className="text-accent-text" />
-                      <span>{dim.label}</span>
-                    </span>
-                    <span className="text-[11px] font-mono text-muted">
-                      {currentDesc}
-                    </span>
-                  </div>
+                  <span className="text-xs font-semibold text-foreground inline-flex items-center gap-1.5 min-w-0 truncate">
+                    <Icon size={14} className="text-accent-text shrink-0" />
+                    <span className="truncate">{dim.label.split(" ")[0]}</span>
+                  </span>
 
-                  <div className="grid grid-cols-5 gap-1.5">
+                  <div className="flex items-center gap-1 shrink-0">
                     {dim.levels.map((lvl) => {
                       const active = currentVal === lvl.value;
                       return (
@@ -574,15 +524,16 @@ export function DailyDecisionCard({
                           key={lvl.value}
                           type="button"
                           aria-pressed={active}
+                          title={lvl.desc}
                           onClick={() =>
                             setForm((prev) => ({
                               ...prev,
                               [dim.key]: lvl.value,
                             }))
                           }
-                          className={`h-9 rounded-lg border font-mono text-xs transition-all cursor-pointer ${
+                          className={`h-8 w-8 rounded-lg border font-mono text-xs transition-all cursor-pointer ${
                             active
-                              ? "bg-lima text-grafite border-lima font-semibold shadow-sm"
+                              ? "bg-lima text-grafite border-lima font-bold shadow-sm"
                               : "border-line bg-surface text-muted hover:text-foreground"
                           }`}
                         >
@@ -596,30 +547,12 @@ export function DailyDecisionCard({
             })}
           </div>
 
-          <div className="rounded-xl border border-line bg-noite text-osso px-4 py-3 flex items-center justify-between gap-3">
-            <div>
-              <span className="text-[10px] font-mono uppercase tracking-wider text-nevoa block">
-                Prontidão Estimada
-              </span>
-              <p className="text-xs text-nevoa mt-0.5">
-                {form.sleepQuality >= 4
-                  ? "Sono restaurador: recarrega +EA na sua Bateria"
-                  : form.sleepQuality <= 2
-                    ? "Sono leve detectado: orienta pausa e hidratação"
-                    : "Calibrado com seu ritmo corporal"}
-              </p>
-            </div>
-            <span className="t-data text-2xl font-semibold text-lima shrink-0">
-              {livePreviewScore}%
-            </span>
-          </div>
-
           <button
             type="submit"
             disabled={isPending}
             className="btn btn-primary h-10 w-full text-xs font-mono font-bold"
           >
-            {isPending ? "Salvando..." : "Confirmar e Atualizar Bateria"}
+            {isPending ? "Atualizando bateria..." : "Confirmar Check-in"}
           </button>
         </form>
       </ModalPortal>
