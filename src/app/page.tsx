@@ -1,13 +1,12 @@
 ﻿import { Suspense } from "react";
 import Link from "next/link";
-import { ArrowUpRight, Sparkles } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { Navbar } from "@/components/navigation/navbar";
 import { getDashboardData } from "@/actions/workout";
 import { getUserHealthyHabitsSnapshot } from "@/actions/habits";
 import { WorkoutRunner } from "@/components/workout/workout-runner";
 import { HomeEditorialHeader } from "@/components/home/home-editorial-header";
 import { DailyDecisionCard } from "@/components/home/daily-decision-card";
-import { WelcomeAutonomyGuide } from "@/components/home/welcome-autonomy-guide";
 import { DailyHabitsWidget } from "@/components/home/daily-habits-widget";
 
 export const instant = false;
@@ -21,49 +20,28 @@ async function DashboardContent() {
   const { adaptiveProfile, dailyDecision, todayCheckin } = performanceSummary;
 
   return (
-    <div className="flex flex-col gap-6 sm:gap-7">
-      {/* 0. CABEÇALHO EDITORIAL: Saudação e Frase do Dia sutil logo abaixo */}
+    <div className="flex flex-col gap-4 sm:gap-6">
       <HomeEditorialHeader
         userName={data.user?.name || data.user?.email}
         editorial={dailyEditorial}
         activeDaysInYear={stats.activeDaysInYear}
       />
 
-      {/* BANNER DE CALIBRAÇÃO CIENTÍFICA DE EA & MODALIDADE (Apenas se não completou onboarding) */}
       {!stats.onboardingCompleted && (
-        <section className="card p-4 sm:p-5 border-profundo/50 bg-lima/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-start gap-3">
-            <span className="w-9 h-9 rounded-xl bg-lima text-grafite flex items-center justify-center shrink-0 mt-0.5">
-              <Sparkles size={17} />
-            </span>
-            <div>
-              <span className="t-label !text-accent-text">
-                Personalização Rápida · ~2 min
-              </span>
-              <h2 className="text-sm font-semibold text-foreground mt-0.5">
-                Ajuste sua Bateria do Corpo (EA) e sua modalidade principal
-              </h2>
-              <p className="text-xs text-muted mt-0.5">
-                Conte sua modalidade, rotina, sono e estresse do dia a dia para o Selye adaptar seus indicadores, fortalecimento e energia diária.
-              </p>
-            </div>
-          </div>
+        <section className="card px-4 py-3 border-lima/45 bg-lima/10 flex items-center justify-between gap-3">
+          <span className="text-sm font-semibold text-foreground truncate">
+            Complete seu perfil em 1 min
+          </span>
           <Link
             href="/onboarding"
-            className="btn btn-primary h-9 px-4 text-xs font-mono font-bold shrink-0 self-start sm:self-center"
+            className="btn btn-primary min-h-10 px-4 rounded-full text-xs font-semibold shrink-0"
           >
-            <span>Iniciar Calibração</span>
-            <ArrowUpRight size={14} />
+            <span>Começar</span>
+            <ArrowRight size={14} />
           </Link>
         </section>
       )}
 
-      {/* GUIA DE AUTONOMIA EM 3 PASSOS (Apenas primeira visita absoluta; não persiste se dispensado) */}
-      <WelcomeAutonomyGuide
-        totalCompletedWorkouts={stats.totalCompletedWorkouts}
-      />
-
-      {/* 1. HIERARQUIA PRIMÁRIA: BATERIA DO CORPO (Equilibrado, autoral Selye, sugestões ativas e micro-hábitos) */}
       <div className="stagger-1">
         <DailyDecisionCard
           decision={dailyDecision}
@@ -72,19 +50,17 @@ async function DashboardContent() {
         />
       </div>
 
-      {/* 2. SEÇÃO DE TREINOS: Título do Header "Treinos" + Treino de Hoje em Destaque Absoluto (Zero Fricção) */}
-      <div className="flex flex-col gap-4 sm:gap-5 pt-1">
+      <div className="flex flex-col gap-4 pt-1">
         <div className="flex items-center justify-between gap-3">
-          <h2 className="t-h1">Treinos</h2>
+          <h2 className="t-h2">Treino de hoje</h2>
           <Link
             href="/treinos/novo"
-            className="btn btn-ghost h-9 px-3 text-xs font-mono"
+            className="btn btn-ghost h-10 px-3.5 rounded-full text-xs font-semibold"
           >
-            + Nova Ficha
+            + Nova ficha
           </Link>
         </div>
 
-        {/* Treino do Dia em Destaque com Início Imediato e Troca Rápida */}
         <WorkoutRunner
           initialSession={data.activeSession}
           sessionExercises={data.activeSessionExercises}
@@ -96,7 +72,7 @@ async function DashboardContent() {
             modalityCode: r.modalityCode,
             templates: r.templates?.map((t) => ({
               dayOfWeek: t.dayOfWeek,
-              prescriptions: t.prescriptions.map((p: any) => ({
+              prescriptions: t.prescriptions.map((p) => ({
                 id: p.id,
                 exerciseNamePt: p.exerciseNamePt,
                 exerciseNameEn: p.exerciseNameEn,
@@ -107,7 +83,6 @@ async function DashboardContent() {
           }))}
         />
 
-        {/* 3. HÁBITOS SAUDÁVEIS DIÁRIOS: Fonte única de rotina diária */}
         <DailyHabitsWidget snapshot={healthyHabitsSnapshot} />
       </div>
     </div>
@@ -116,22 +91,17 @@ async function DashboardContent() {
 
 export default function HomePage() {
   return (
-    <div className="min-h-screen bg-background text-foreground flex flex-col pb-24">
+    <div className="min-h-screen bg-background text-foreground flex flex-col pb-28">
       <Navbar />
 
-      <main className="selye-container py-7 sm:py-9 flex-1">
+      <main className="selye-container pt-[calc(60px+var(--mobile-header-safe-top))] pb-28 pb-safe lg:py-8 flex-1">
         <Suspense
           fallback={
-            <div className="flex flex-col gap-5" aria-busy="true">
-              <div className="bento-grid">
-                <div className="skeleton col-span-12 lg:col-span-7 xl:col-span-6 h-56" />
-                <div className="skeleton col-span-12 sm:col-span-6 lg:col-span-5 xl:col-span-3 h-56" />
-                <div className="skeleton col-span-12 sm:col-span-6 lg:col-span-12 xl:col-span-3 h-56" />
-              </div>
-              <div className="bento-grid">
-                <div className="skeleton col-span-12 xl:col-span-8 h-52" />
-                <div className="skeleton col-span-12 xl:col-span-4 h-52" />
-              </div>
+            <div className="flex flex-col gap-4" aria-busy="true">
+              <div className="skeleton h-14 w-48 rounded-xl" />
+              <div className="skeleton h-32 w-full rounded-2xl" />
+              <div className="skeleton h-40 w-full rounded-2xl" />
+              <div className="skeleton h-36 w-full rounded-2xl" />
             </div>
           }
         >

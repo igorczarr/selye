@@ -40,7 +40,7 @@ export default function NewRoutinePage() {
   return (
     <div className="min-h-screen bg-background text-foreground flex flex-col pb-24">
       <Navbar />
-      <main className="selye-container py-6 flex-1">
+      <main className="selye-container pt-[calc(60px+var(--mobile-header-safe-top))] pb-28 pb-safe lg:py-6 flex-1">
         <div className="mb-6">
           <Link
             href="/treinos"

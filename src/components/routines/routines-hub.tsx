@@ -16,6 +16,9 @@ import {
 } from "@/lib/routine-metrics";
 import { ExerciseLink } from "@/components/catalog/exercise-link";
 import { ModalPortal } from "@/components/ui/modal-portal";
+import { MobileBottomSheet } from "@/components/ui/mobile-bottom-sheet";
+import { MobileRoutinesView } from "@/components/routines/mobile-routines-view";
+import { useViewport } from "@/hooks/use-viewport";
 import { PostWorkoutPhotoModal } from "@/components/workout/post-workout-photo-modal";
 import {
   MODALITY_REGISTRY,
@@ -200,6 +203,7 @@ export function RoutinesHub({
   experienceLevel?: ExperienceLevel;
 }) {
   const router = useRouter();
+  const { isMobile } = useViewport();
   const [isPhotoModalOpen, setIsPhotoModalOpen] = useState(false);
   const findCompletedForRoutine = (title?: string | null) => {
     if (!title) return undefined;
@@ -401,6 +405,61 @@ export function RoutinesHub({
       target: 4,
     },
   ];
+
+  if (isMobile) {
+    return (
+      <>
+        <MobileRoutinesView
+          routines={routines}
+          todayJsDay={todayJsDay}
+          isPending={isPending}
+          startingId={startingId}
+          findCompletedForRoutine={findCompletedForRoutine}
+          onStart={(routineId, routineTitle) => {
+            if (routineId) setStartingId(routineId);
+            startTransition(async () => {
+              await startWorkout(routineTitle || "Treino livre", routineId);
+              router.push("/");
+            });
+          }}
+          onDuplicate={handleDuplicate}
+          onRequestDelete={(target) => setDeleteTarget(target)}
+        />
+
+        <MobileBottomSheet
+          open={Boolean(deleteTarget)}
+          onClose={() => setDeleteTarget(null)}
+          title="Excluir ficha?"
+          accent="rose"
+        >
+          <div className="p-4 flex flex-col gap-4">
+            <p className="text-sm text-muted leading-relaxed">
+              A ficha{" "}
+              <strong className="text-foreground">{deleteTarget?.title}</strong>{" "}
+              será removida da sua lista. Seu histórico permanece intacto.
+            </p>
+            <div className="flex flex-col gap-2">
+              <button
+                type="button"
+                disabled={isPending}
+                onClick={handleConfirmDelete}
+                className="h-12 w-full rounded-full bg-rose-500 text-white text-sm font-semibold active:scale-[0.98] transition-transform cursor-pointer disabled:opacity-60"
+              >
+                {isPending ? "Excluindo..." : "Excluir ficha"}
+              </button>
+              <button
+                type="button"
+                onClick={() => setDeleteTarget(null)}
+                className="btn btn-ghost h-11 w-full rounded-full text-sm font-semibold"
+              >
+                Cancelar
+              </button>
+            </div>
+          </div>
+        </MobileBottomSheet>
+      </>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-6 fade-up">

@@ -10,10 +10,11 @@ import {
 } from "@/actions/profile";
 import { ConditionArrowBadge } from "@/components/ui/condition-arrow-badge";
 import { HealthyHabitsManager } from "@/components/profile/healthy-habits-manager";
+import { MobileAccessCard } from "@/components/profile/mobile-access-card";
+import { PushNotificationsCard } from "@/components/profile/push-notifications-card";
 import type { HealthyHabitsSnapshot } from "@/core/habits/healthy-habits-catalog";
 import { MODALITY_REGISTRY, resolveCoreModalityCode } from "@/core/modalities";
 import {
-  Lock,
   Download,
   Plus,
   Check,
@@ -189,6 +190,12 @@ export function ProfileView({ data }: ProfileViewProps) {
         </div>
       </section>
 
+      {/* Acesso rápido no celular: Biometria + Notificações Push */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <MobileAccessCard />
+        <PushNotificationsCard />
+      </div>
+
       {/* Grade Bento do Perfil: Esquerda (Hábitos + Conquistas + Modalidades) · Direita (Biometria Privada) */}
       <div className="bento-grid items-start">
         <div className="col-span-12 xl:col-span-7 flex flex-col gap-6">
@@ -201,11 +208,7 @@ export function ProfileView({ data }: ProfileViewProps) {
           <section className="card p-6 flex flex-col gap-4">
         <div className="flex items-center justify-between">
           <div>
-            <span className="t-label">Patrimônio de Evolução</span>
-            <h2 className="t-h2 mt-1">Conquistas & Marcos Esportivos</h2>
-            <p className="text-muted text-xs mt-1">
-              Reconhecimentos de constância semanal, autonomia e prática multimodal.
-            </p>
+            <h2 className="t-h2">Conquistas</h2>
           </div>
           <span className="chip t-data">
             {data.userAchievements?.length || 0} /{" "}
@@ -463,15 +466,9 @@ export function ProfileView({ data }: ProfileViewProps) {
       {/* Gestão Física e Medidas Corporais (Privado por Padrão) */}
       <section className="col-span-12 xl:col-span-5 card p-6 flex flex-col gap-4 xl:sticky xl:top-20">
         <div>
-          <div className="flex items-center gap-1.5">
-            <Lock size={13} className="text-accent-text" />
-            <span className="t-label !text-accent-text">
-              Privado por Padrão · Controle do Titular
-            </span>
-          </div>
-          <h2 className="t-h2 mt-1">Biometria e Medidas Corporais</h2>
-          <p className="text-muted text-xs mt-1">
-            Seus indicadores biométricos são estritamente privados e nunca são exibidos no perfil público.
+          <h2 className="t-h2">Medidas corporais</h2>
+          <p className="text-muted text-xs mt-0.5">
+            Visível apenas para você.
           </p>
         </div>
 

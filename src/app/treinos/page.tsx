@@ -51,7 +51,7 @@ export default function TreinosPage() {
   return (
     <div className="min-h-screen bg-background text-foreground flex flex-col pb-24">
       <Navbar />
-      <main className="selye-container py-7 sm:py-9 flex-1">
+      <main className="selye-container pt-[calc(60px+var(--mobile-header-safe-top))] pb-28 pb-safe lg:py-8 flex-1">
         <Suspense fallback={<RoutinesSkeleton />}>
           <RoutinesList />
         </Suspense>

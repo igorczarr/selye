@@ -3,6 +3,7 @@ import { Inter, IBM_Plex_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import { ClerkProvider } from "@clerk/nextjs";
 import { ExerciseSheetProvider } from "@/components/catalog/exercise-sheet";
 import { selyeClerkPtBR } from "@/components/auth/clerk-localization-ptbr";
+import { PwaBootstrap } from "@/components/pwa/pwa-bootstrap";
 import "./globals.css";
 
 const plusJakarta = Plus_Jakarta_Sans({
@@ -24,14 +25,32 @@ const plexMono = IBM_Plex_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Selye — Gestão física pessoal",
-  description: "Organizar. Registrar. Acompanhar.",
+  title: "Selye",
+  description: "Treino e energia no seu ritmo.",
+  appleWebApp: {
+    capable: true,
+    title: "Selye",
+    statusBarStyle: "black-translucent",
+  },
+  icons: {
+    icon: [
+      { url: "/icon.svg", type: "image/svg+xml" },
+      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+    ],
+    apple: [
+      { url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" },
+    ],
+  },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#202A27",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#F5F5F0" },
+    { media: "(prefers-color-scheme: dark)", color: "#0C1210" },
+  ],
   width: "device-width",
   initialScale: 1,
+  viewportFit: "cover",
 };
 
 const THEME_INIT_SCRIPT = `
@@ -66,6 +85,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             },
           }}
         >
+          <PwaBootstrap />
           <ExerciseSheetProvider>{children}</ExerciseSheetProvider>
         </ClerkProvider>
       </body>

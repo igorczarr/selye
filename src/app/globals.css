@@ -48,6 +48,7 @@
   --ease-out-expo: cubic-bezier(0.22, 1, 0.36, 1);
   --duration-fast: 160ms;
   --duration-normal: 280ms;
+  --mobile-header-safe-top: max(0px, calc(env(safe-area-inset-top, 0px) - 4px));
 }
 
 /* Tema escuro: Noite Profunda + Grafite Elevado + Iluminação Especular Sutil */
@@ -311,6 +312,12 @@ body {
 }
 
 /* ---------- Botões Táteis & Microinterações (Pilar 3 & 4) ---------- */
+button,
+a,
+[role="button"] {
+  -webkit-tap-highlight-color: transparent;
+}
+
 .btn {
   display: inline-flex;
   align-items: center;
@@ -324,11 +331,11 @@ body {
   letter-spacing: -0.01em;
   cursor: pointer;
   transition:
-    background-color var(--duration-fast) var(--ease-out-expo),
+    background-color 100ms var(--ease-out-expo),
     box-shadow var(--duration-normal) var(--ease-out-expo),
-    transform var(--duration-fast) var(--ease-out-expo),
-    border-color var(--duration-fast) var(--ease-out-expo),
-    opacity var(--duration-fast) ease;
+    transform 100ms var(--ease-out-expo),
+    border-color 100ms var(--ease-out-expo),
+    opacity 100ms ease;
 }
 .btn:hover:not(:disabled) {
   transform: translateY(-1px);
@@ -732,5 +739,97 @@ body {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/* ---------- Spatial Smoked-Glass & Física Mobile (<1024px) ---------- */
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+.pt-safe {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+.pt-safe-header {
+  padding-top: var(--mobile-header-safe-top);
+}
+
+.selye-film-grain {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+  opacity: 0.025;
+  pointer-events: none;
+}
+
+.selye-spatial-capsule {
+  background: color-mix(in srgb, var(--surface) 78%, transparent);
+  backdrop-filter: blur(22px) saturate(145%);
+  -webkit-backdrop-filter: blur(22px) saturate(145%);
+  border: 1px solid color-mix(in srgb, var(--border) 88%, rgb(255 255 255 / 0.14));
+  box-shadow:
+    0 12px 30px rgb(0 0 0 / 0.24),
+    inset 0 1px 0 rgb(255 255 255 / 0.14);
+}
+[data-theme="dark"] .selye-spatial-capsule {
+  background: rgb(15 22 20 / 0.72);
+  border-color: rgb(255 255 255 / 0.11);
+  box-shadow:
+    0 12px 30px rgb(0 0 0 / 0.5),
+    inset 0 1px 0 rgb(255 255 255 / 0.12);
+}
+
+.selye-rail {
+  position: absolute;
+  left: 0;
+  top: 10px;
+  bottom: 10px;
+  width: 2px;
+  border-radius: 0 999px 999px 0;
+}
+
+@keyframes selye-sheet-up {
+  from {
+    opacity: 0.85;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.selye-sheet-panel {
+  animation: selye-sheet-up 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  overscroll-behavior: contain;
+}
+
+@media (max-width: 1023px) {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  html,
+  body {
+    height: auto;
+    min-height: 100dvh;
+    overflow-y: auto;
+    overflow-x: clip;
+    overscroll-behavior-y: contain;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+  body {
+    background-attachment: scroll;
+  }
+  a,
+  button,
+  input,
+  select,
+  textarea,
+  [role="button"] {
+    touch-action: manipulation;
+  }
+  /* Impede auto-zoom do iOS Safari ao focar qualquer campo */
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
   }
 }

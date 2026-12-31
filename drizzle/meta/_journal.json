@@ -36,6 +36,13 @@
       "when": 1795128820917,
       "tag": "0004_petite_scourge",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798742908319,
+      "tag": "0005_nappy_stature",
+      "breakpoints": true
     }
   ]
 }

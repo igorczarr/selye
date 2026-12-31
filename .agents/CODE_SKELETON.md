@@ -1,0 +1,106 @@
+# Code Skeleton - selye
+<!-- Arquivos: 204 | Com simbolos: 102 | Gerado localmente (0 tokens) -->
+Leia faixas exatas `L<ini>-L<fim>` em vez de arquivos inteiros.
+
+- `drizzle/0000_zippy_malcolm_colcord.sql` (520L [!>350L]): TABLE "body_metrics" L1 | TABLE "consent_records" L14 | TABLE "profiles" L25 | TABLE "users" L37 | TABLE "sport_metrics" L50 | TABLE "sports" L61 | TABLE "user_sports" L71 | TABLE "team_groups" L80 | TABLE "team_invitations" L89 | TABLE "team_memberships" L104
+- `drizzle/0001_smart_titanium_man.sql` (40L): TABLE "moderation_reports" L1 | TABLE "user_blocks" L11 | TABLE "achievements" L18 | TABLE "user_achievements" L29
+- `drizzle/0002_quick_the_hunter.sql` (17L): TABLE "user_integrations" L1
+- `drizzle/0003_noisy_fenris.sql` (133L): TABLE "calendar_commitments" L1 | TABLE "plan_daily_checkins" L17 | TABLE "planning_goals" L30 | TABLE "athlete_kpi_measurements" L56 | INDEX "athlete_kpi_user_modality_key_idx" L125
+- `src/actions/achievements.ts` (163L): getAchievementsCatalog L10 | getUserAchievements(userId?: string) L17 | evaluateAndUnlockAchievements(userId: string) L51
+- `src/actions/admin.ts` (154L): getAdminOverview L12 | attachExerciseMedia(exerciseId: string, mediaUrl: string) L55 | autoFetchYouTubeForExercise(exerciseId: string) L81 | syncMuscleGroupExercises(muscle: string) L147
+- `src/actions/catalog.ts` (104L): ExerciseDetail L18 | getExerciseDetail(id: string) L38
+- `src/actions/challenges.ts` (393L [!>350L]): ChallengeScoringFormat L11 | CreateChallenge3TapsInput L16 | getChallenges L176 | joinChallenge(challengeId: string) L296 | getChallengeLeaderboard(challengeId: string) L337
+- `src/actions/coach.ts` (145L): getCoachDashboardData L12
+- `src/actions/community.ts` (504L [!>350L]): CommunityFilter L17 | CreatePostInput L19 | createPost(input: CreatePostInput) L31 | reactToPost(postId: string, reactionType: string = "like") L58
+- `src/actions/evolution.ts` (806L [!>350L]): EvolutionData L52 | getEvolutionData L121
+- `src/actions/habits.ts` (306L): AddHealthyHabitInput L96 | addHealthyHabit(input: AddHealthyHabitInput) L111 | addStarterHealthyHabitsPack(targetUserId?: string) L180 | removeHealthyHabit(habitId: string) L235
+- `src/actions/integrations.ts` (519L [!>350L]): IntegrationStatus L27 | getUserIntegrations L36 | ImportedActivitySummaryItem L210 | getBaselineCalibrationSnapshot L427
+- `src/actions/kpi.ts` (72L): RecordKpiMeasurementInput L13
+- `src/actions/network.ts` (420L [!>350L]): followUser(targetUserId: string) L131 | unfollowUser(targetUserId: string) L175 | blockUser(targetUserId: string) L195 | getAthleteProfile(username: string) L268
+- `src/actions/notifications.ts` (606L [!>350L]): StoredNotificationRecord L24 | NotificationPreferenceRecord L34 | SmartNotificationFeed L42 | getSmartNotificationFeed L337 | getSmartNotifications L506 | markNotificationAsRead(notificationId: string) L514 | markAllNotificationsAsRead L534 | sendTestOrDigestEmail(customEmail?: string) L555
+- `src/actions/performance.ts` (127L): getPerformanceOverview L20
+- `src/actions/planning.ts` (933L [!>350L]): SavedPlanningGoalRecord L43 | ActivePlanningSnapshot L65 | SavePlanningGoalInput L89 | AddCalendarCommitmentInput L107 | getActivePlanningSnapshot L140 | savePlanningGoal(input: SavePlanningGoalInput) L503 | archivePlanningGoal(goalId: string) L662 | completePlanningGoal(goalId: string) L682 | addCalendarCommitment(input: AddCalendarCommitmentInput) L702 | removeCalendarCommitment(commitmentId: string) L738
+- `src/actions/profile.ts` (340L): getProfileData L20 | SaveOnboardingPayload L112 | logBodyMetric(metricType: string, valueNumeric: number, uni) L281 | updateFavoriteSports(selectedSportIds: { sportId: string; experien) L300 | exportUserData L322
+- `src/actions/routines.ts` (797L [!>350L]): getAthleteModalityContextForRoutines L18 | CreateRoutineInput L117 | createRoutine(input: CreateRoutineInput) L138 | getUserRoutines L215 | duplicateRoutine(programId: string) L298 | archiveRoutine(programId: string) L390 | getRoutineForEdit(programId: string) L410 | getRoutineForPrint(programId: string) L592
+- `src/actions/search.ts` (297L): GlobalSearchSnapshot L17 | getGlobalShellSnapshot L62
+- `src/actions/teams.ts` (260L): CreateTeamInput L10 | createTeam(input: CreateTeamInput) L18 | getAllTeams L54 | joinTeamByCode(inviteCode: string) L108 | getTeamGroups(teamId: string) L189 | getTeamDetails(slug: string) L209
+- `src/actions/workout.ts` (1483L [!>350L]): getOrCreateDemoUser L144 | getDashboardData L221 | finishWorkout(sessionId: string, rpe: number = 8) L976 | cancelWorkout(sessionId: string) L1085 | FreeActivityInput L1105 | logFreeActivity(input: FreeActivityInput) L1120 | submitMorningCheckin(input: MorningCheckinInput) L1284 | toggleRecoveryAttitude(code: RecoveryAttitudeCode) L1371 | toggleRegenerativeWeekShield L1440
+- `src/app/layout.tsx` (74L): RootLayout({ children }: LayoutProps<"/">) L49
+- `src/app/manifest.ts` (20L): manifest L3
+- `src/app/page.tsx` (143L): HomePage L117
+- `src/app/admin/page.tsx` (50L): AdminPage L39
+- `src/app/analytics/page.tsx` (5L): AnalyticsRedirectPage L3
+- `src/app/api/notifications/daily-digest/route.ts` (27L): GET L4 | POST L25
+- `src/app/calendario/page.tsx` (52L): CalendarioPage L41
+- `src/app/coach/page.tsx` (50L): CoachPage L39
+- `src/app/comunidade/atletas/page.tsx` (59L): AtletasPage L48
+- `src/app/comunidade/desafios/page.tsx` (42L): DesafiosPage L31
+- `src/app/equipes/page.tsx` (50L): EquipesPage L39
+- `src/app/integracoes/page.tsx` (61L): IntegracoesPage L50
+- `src/app/login/[[...login]]/page.tsx` (13L): LoginPage L7
+- `src/app/onboarding/page.tsx` (75L): OnboardingPage L57
+- `src/app/perfil/page.tsx` (39L): PerfilPage L28
+- `src/app/performance/page.tsx` (5L): PerformanceRedirectPage L3
+- `src/app/sign-in/[[...sign-in]]/page.tsx` (7L): SignInPage L5
+- `src/app/sign-up/[[...sign-up]]/page.tsx` (13L): SignUpPage L7
+- `src/app/treinos/page.tsx` (61L): TreinosPage L50
+- `src/app/treinos/novo/page.tsx` (72L): NewRoutinePage L39
+- `src/components/admin/admin-panel.tsx` (399L): AdminPanel({ data }: AdminPanelProps) L25
+- `src/components/auth/auth-shell.tsx` (148L): AuthShell({ mode, children }: AuthShellProps) L19 | AuthFormFallback L91 | AuthSkeleton L115
+- `src/components/auth/login-view.tsx` (20L): LoginView L7
+- `src/components/auth/signup-view.tsx` (20L): SignUpView L7
+- `src/components/catalog/exercise-sheet.tsx` (346L): useExerciseSheet L34 | ExerciseSheetProvider({ children }: { children: ReactNode }) L42
+- `src/components/coach/coach-dashboard.tsx` (336L): CoachDashboard({ data }: CoachDashboardProps) L22
+- `src/components/evolution/evolution-hub.tsx` (1144L [!>650L]): EvolutionTab L30
+- `src/components/home/daily-quote-story-template.tsx` (1225L [!>650L]): RenderDailyQuoteOptions L176 | DailyQuoteShareModalProps L908
+- `src/components/navigation/bottom-pill.tsx` (227L): ActiveSessionPillInfo L18
+- `src/components/navigation/navbar.tsx` (393L): Navbar L150
+- `src/components/navigation/theme-toggle.tsx` (56L): ThemeToggle L6
+- `src/components/network/athlete-profile-view.tsx` (415L): AthleteProfileView({ data }: AthleteProfileViewProps) L36
+- `src/components/network/challenges-view.tsx` (572L): ChallengesView({ initialChallenges }: ChallengesViewProps) L86
+- `src/components/profile/profile-view.tsx` (585L): ProfileView({ data }: ProfileViewProps) L64
+- `src/components/routines/printable-routine.tsx` (186L): PrintableRoutine({ data }: PrintableRoutineProps) L23
+- `src/components/teams/teams-manager.tsx` (548L): TeamsManager({ teams }: { teams: TeamItem[] }) L45
+- `src/components/workout/post-workout-photo-modal.tsx` (805L [!>650L]): PostWorkoutPhotoModalProps L104
+- `src/components/workout/workout-runner.tsx` (1078L [!>650L]): PrescriptionSummary L59 | RoutineCardData L67 | TodayCompletedSessionSummary L77
+- `src/core/auth/rbac.ts` (93L): UserRole L6 | isValidRole(value: unknown) L18 | ResolveRoleInput L22 | resolveUserRole(input: ResolveRoleInput) L37 | getRequiredRoleForPath(pathname: string) L76 | canAccessPath(pathname: string, userRole: UserRole) L90
+- `src/core/catalog/api-ninjas-adapter.ts` (140L): ApiNinjasRawExercise L12 | ExerciseCatalogService L53
+- `src/core/catalog/exercise-categories.ts` (216L): ExerciseCategoryId L7 | ExerciseCategoryMeta L18 | CategorizableExercise L88
+- `src/core/catalog/exercise-media.ts` (149L): ClassifiedMedia L10 | toYouTubeEmbed(url: string) L20 | classifyMedia(urls: readonly string[] | null | undefined) L42 | buildFreeExerciseDbImages(images: readonly string[]) L55 | muscleToPt(k?: string | null) L116 | equipmentToPt(k?: string | null) L117 | levelToPt(k?: string | null) L118 | mechanicToPt(k?: string | null) L119 | looksEnglish(text: string | null | undefined) L122 | splitInstructionSteps(text: string | null | undefined) L138
+- `src/core/consistency/achievement-rules.ts` (46L): UserMetricsSnapshot L6
+- `src/core/consistency/streak-calculator.ts` (157L): ActivityRecord L7 | StreakResult L13 | getIsoWeekStart(dateStr: string) L23 | calculateDailyStreak(uniqueDatesSortedDesc: string[], todayLocalDa) L32
+- `src/core/editorial/daily-quotes.ts` (378L [!>350L]): EditorialQuote L7 | DailyEditorialResult L15 | isLeapYear(year: number) L298 | getTotalDaysInYear(year: number) L302 | getDayOfYear(date: Date = new Date() L309
+- `src/core/habits/healthy-habits-catalog.ts` (436L [!>350L]): HabitAxisCode L9 | HabitAxisDefinition L17 | HabitPresetDefinition L27 | resolveHabitAxis(code?: string | null) L109 | HealthyHabitItemInput L228 | DailyHabitLogInput L240 | EnrichedHealthyHabit L246 | HealthyHabitsSnapshot L255
+- `src/core/integrations/activity-classifier.ts` (164L): ActivityClassChoice L20 | ActivityClassPresentation L22 | ClassifyImportedOrFreeActivityInput L65 | ClassifiedActivityOutcome L76
+- `src/core/integrations/activity-file-parser.ts` (433L [!>350L]): ParsedExternalActivity L8 | normalizeExternalSportType(rawType?: string | null) L66 | parseGpxContent(xml: string) L118 | parseTcxContent(xml: string) L219
+- `src/core/integrations/dedupe.ts` (65L): ExistingActivity L6 | IncomingExternalActivity L15
+- `src/core/kpi/kpi-engine.ts` (1146L [!>350L]): OnTrackStatus L26 | KpiSessionSample L32 | KpiSetLogSample L47 | KpiMeasurementSample L62 | KpiGoalTarget L71 | ComputedKpiCard L80 | OnTrackAssessment L101 | ModalityKpiDashboardResult L115 | EvaluateModalityKpiInput L132 | calculateEpley1RM(weightKg: number, reps: number) L150
+- `src/core/ml/adaptive-athlete-engine.ts` (909L [!>350L]): RecoveryAttitudeCode L15 | RecoveryAttitudeCatalogItem L23 | LoggedRecoveryAttitude L130 | HistoricalSessionSample L136 | HistoricalCheckinSample L144 | DailyHabitRechargeSample L154 | RealWorldEnergyFactor L160 | RealWorldEnergyContext L168 | AthleteMLInput L187 | LearnedAthleteTrait L211
+- `src/core/ml/ea-onboarding-calibrator.ts` (447L [!>350L]): RecentWeeklyHoursBand L20 | TrainingAgeBand L27 | SleepDurationBand L33 | SleepQualityBand L39 | LifeStressBand L41 | OccupationalDemandBand L43 | TissueStatusBand L48 | EaOnboardingInput L54 | EaCalibrationFactorItem L73 | EaOnboardingCalibrationResult L83
+- `src/core/modalities/backfill.ts` (219L): RoutineTrainingEffectSnapshot L24 | SportSeedRow L37 | SportMetricSeedRow L45 | buildSportsSeedRows L82 | getDefaultPrimaryKpiForModality(code: CoreModalityCode) L209
+- `src/core/modalities/registry.ts` (3055L [!>350L]): listCoreModalities L2795 | buildModalityRegistrySnapshot L3047
+- `src/core/modalities/scientific-references.ts` (382L [!>350L]): getScientificReference(id: string) L380
+- `src/core/modalities/types.ts` (269L): CoreModalityCode L15 | ExtendedModalityCode L28 | ModalityCategory L40 | ExperienceLevel L49 | ActivityClass L60 | AthleteModalityRole L62 | KpiDirection L64 | KpiCadence L69 | TrainingCapacityCode L71 | ScientificReference L95
+- `src/core/navigation/greeting.ts` (64L): DayPeriod L6 | GreetingResult L8 | getDayPeriodFromHour(hour: number) L15
+- `src/core/network/moderation-rules.ts` (50L): BlockRelation L6
+- `src/core/notifications/coach-alerts.ts` (141L): CoachAlertPriority L7 | CoachAlert L9 | CoachAlertInput L19 | buildCoachAlerts(input: CoachAlertInput) L46 | sortCoachAlerts(alerts: CoachAlert[]) L125 | groupCoachAlerts(alerts: CoachAlert[]) L131
+- `src/core/notifications/notification-templates.ts` (611L [!>350L]): SelyeNotificationEventType L7 | BuiltNotificationPayload L27 | renderEventEmail(payload: BuiltNotificationPayload) L600
+- `src/core/notifications/resend-client.ts` (321L): NotificationCategory L11 | SelyeEmailTemplateInput L18 | SendResendEmailInput L34 | SendResendEmailResult L42 | escapeHtml(str: string) L75 | buildSelyeEmailHtml(input: SelyeEmailTemplateInput) L88
+- `src/core/performance/condition-arrow.ts` (105L): ConditionArrowTier L13 | ConditionArrowStatus L20
+- `src/core/performance/daily-decision.ts` (321L): MorningCheckinInput L11 | DecisionTier L24 | DailyDecisionContext L26 | DailyDecisionResult L42
+- `src/core/performance/recommendations-engine.ts` (104L): PerformanceRecommendation L10 | AthleteContext L20
+- `src/core/performance/training-load.ts` (423L [!>350L]): DailyWorkoutLoad L6 | ACWRStatus L15 | ModalityLoadBreakdown L17 | RecoveryBudgetResult L27 | ModalityProfile L38 | getModalityProfile(modalityCode?: string | null) L123 | ACWRResult L134 | calculateSessionLoad(durationMinutes: number, rpe: number) L150
+- `src/core/performance/weekly-rescheduler.ts` (433L [!>350L]): RoutineFocus L23 | SchedulableRoutine L31 | RecentCompletedActivity L42 | RescheduleActionType L53 | RescheduleProposal L55 | classifyRoutineFocus(routine: SchedulableRoutine) L93
+- `src/core/planning/daily-plan-coach.ts` (192L): DailyPlanAdaptation L16 | ProactivePlanAlert L23 | DailyPlanCoachResult L33
+- `src/core/planning/energetic-cycle-planner.ts` (1202L [!>350L]): EnergeticCyclePhase L24 | PlanningGoalMode L30 | PlanFeasibilityTier L32 | LinkedRoutineOption L37 | DailyPlannedCommitment L47 | PlannedCalendarDay L64 | PlannedWeeklyMilestone L86 | WeeklySessionBlueprintSlot L104 | ModalityCycleBlueprint L117 | EnergeticGrowthPlanResult L132
+- `src/core/planning/plan-progress.ts` (312L): StoredCalendarCommitmentInput L19 | EnrichedDailyCommitment L29 | EnrichedCalendarDay L35 | PlanTrajectoryStatus L44 | EnergeticPlanLiveProgress L46
+- `src/core/routines/routine-effect-analyzer.ts` (800L [!>350L]): AnalyzablePrescription L28 | AnalyzableRoutine L39 | RoutineAlignmentTier L47 | RoutineEffectAnalysisResult L53 | WeeklyRoutineGapItem L71 | WeeklyRoutineCoverageResult L80
+- `src/core/social/text-parser.ts` (124L): SocialToken L6 | normalizeHashtag(raw: string) L15 | tokenizeSocialText(text: string) L29 | extractHashtags(text?: string | null) L67 | extractMentions(text?: string | null) L81 | TrendingTag L92
+- `src/core/workout-engine/timer.ts` (72L): SessionTimestamps L8 | formatDuration(totalSeconds: number) L44
+- `src/core/workout-engine/types.ts` (56L): WorkoutSessionStatus L6 | SetType L8 | SetLogItem L10 | SessionExerciseItem L27 | ActiveSessionState L35 | TimerCalculationResult L52
+- `src/db/index.ts` (38L): Database L10
+- `src/lib/auth-role.ts` (135L): AuthenticatedRoleContext L14 | getCurrentUserRole L31
+- `src/lib/routine-metrics.ts` (39L): PrescriptionLike L5
+- `src/lib/week.ts` (138L): WeekdayInfo L7 | jsDayToMondayIndex(jsDay: number) L31 | mondayIndexToJsDay(mondayIndex: number) L39 | extractRoutineSequenceOrder(title: string) L63 | SortableRoutineLike L79
+- `src/lib/youtube-search.ts` (117L): YouTubeSearchHit L6
+- `src/types/navigation.ts` (19L): NavItem L1

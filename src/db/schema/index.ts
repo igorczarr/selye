@@ -13,3 +13,4 @@ export * from "./integrations";
 export * from "./planning";
 export * from "./kpi";
 export * from "./habits";
+export * from "./mobile";

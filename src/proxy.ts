@@ -13,8 +13,11 @@ const isPublicRoute = createRouteMatcher([
   "/sign-in(.*)",
   "/sign-up(.*)",
   "/api/webhooks(.*)",
+  "/api/auth/passkey/login(.*)",
   "/icon.svg",
-  "/apple-icon.svg",
+  "/apple-icon.png",
+  "/sw.js",
+  "/icons(.*)",
   "/manifest.webmanifest",
   "/brand(.*)",
 ]);

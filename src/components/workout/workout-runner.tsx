@@ -61,7 +61,7 @@ export interface PrescriptionSummary {
   exerciseNamePt?: string | null;
   exerciseNameEn?: string | null;
   targetSets?: number | null;
-  targetReps?: number | null;
+  targetReps?: number | string | null;
 }
 
 export interface RoutineCardData {
@@ -466,7 +466,7 @@ export function WorkoutRunner({
                   )}
                   <span className="text-xs font-mono text-muted">
                     {isHeroDone && completedHeroSession
-                      ? `${todayWeekdayName} · ${completedHeroSession.durationMinutes} min · RPE ${completedHeroSession.rpeSession ?? 8}/10 · ${completedHeroSession.loadUa} EA`
+                      ? `Concluído · ${completedHeroSession.durationMinutes} min`
                       : `${todayWeekdayName} · ${exerciseCount} ${
                           exerciseCount === 1 ? "exercício" : "exercícios"
                         } · ~45 min`}
@@ -481,7 +481,7 @@ export function WorkoutRunner({
               </div>
 
               {/* Ações Diretas: Estado Concluído ou Botão Iniciar + Acordeão Exercícios */}
-              <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
+              <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center gap-2 shrink-0 w-full sm:w-auto">
                 {prescs.length > 0 && (
                   <button
                     type="button"
@@ -490,7 +490,7 @@ export function WorkoutRunner({
                     }
                     aria-expanded={isExercisesAccordionOpen}
                     aria-label="Ver exercícios prescritos"
-                    className="h-9 px-3 rounded-lg border border-line bg-surface hover:bg-foreground/[0.04] text-xs font-mono text-muted hover:text-foreground inline-flex items-center transition-all cursor-pointer"
+                    className="h-11 sm:h-10 px-4 rounded-full border border-line bg-surface hover:bg-foreground/[0.04] text-xs font-semibold text-muted hover:text-foreground inline-flex items-center justify-center transition-all cursor-pointer"
                   >
                     <span>
                       {isExercisesAccordionOpen ? "Ocultar" : "Exercícios"}
@@ -503,10 +503,10 @@ export function WorkoutRunner({
                     <button
                       type="button"
                       onClick={() => setIsPhotoModalOpen(true)}
-                      className="h-9 px-3.5 rounded-lg bg-lima hover:brightness-105 text-grafite font-mono font-bold text-xs inline-flex items-center gap-1.5 shadow-sm transition-all cursor-pointer"
+                      className="h-12 sm:h-10 px-5 rounded-full bg-lima hover:brightness-105 text-grafite font-semibold text-sm inline-flex items-center justify-center gap-2 shadow-sm transition-all duration-100 active:scale-[0.98] cursor-pointer w-full sm:w-auto"
                     >
-                      <Camera size={13} />
-                      <span>Foto Instagram</span>
+                      <Camera size={15} />
+                      <span>Compartilhar</span>
                     </button>
                     <button
                       type="button"
@@ -515,9 +515,9 @@ export function WorkoutRunner({
                         handleStart(activeRoutine?.id, activeRoutine?.title)
                       }
                       title="Iniciar outra sessão hoje"
-                      className="h-9 px-3 rounded-lg border border-line bg-surface hover:bg-foreground/[0.04] text-xs font-mono text-muted hover:text-foreground inline-flex items-center gap-1.5 transition-all cursor-pointer"
+                      className="h-11 sm:h-10 px-4 rounded-full border border-line bg-surface hover:bg-foreground/[0.04] text-xs font-semibold text-muted hover:text-foreground inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer"
                     >
-                      <Play size={11} fill="currentColor" />
+                      <Play size={12} fill="currentColor" />
                       <span>{isPending ? "..." : "Repetir"}</span>
                     </button>
                   </>
@@ -528,10 +528,10 @@ export function WorkoutRunner({
                     onClick={() =>
                       handleStart(activeRoutine?.id, activeRoutine?.title)
                     }
-                    className="h-9 px-4 rounded-lg bg-lima hover:brightness-105 active:scale-[0.99] text-grafite font-mono font-bold text-xs inline-flex items-center gap-1.5 shadow-sm transition-all cursor-pointer"
+                    className="h-12 sm:h-10 px-6 rounded-full bg-lima hover:brightness-105 active:scale-[0.98] text-grafite font-semibold text-sm inline-flex items-center justify-center gap-2 shadow-sm transition-all duration-100 cursor-pointer w-full sm:w-auto"
                   >
-                    <Play size={13} fill="currentColor" />
-                    <span>{isPending ? "Iniciando..." : "Treinar"}</span>
+                    <Play size={15} fill="currentColor" />
+                    <span>{isPending ? "Iniciando..." : "Iniciar treino"}</span>
                   </button>
                 )}
               </div>

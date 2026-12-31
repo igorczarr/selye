@@ -12,6 +12,8 @@ import {
 } from "@clerk/nextjs";
 import { SelyeLogo, SelyeMark } from "@/components/brand/logo";
 import { BottomPill } from "@/components/navigation/bottom-pill";
+import { MobileTopBar } from "@/components/navigation/mobile-top-bar";
+import { useViewport } from "@/hooks/use-viewport";
 import { CommandPalette } from "@/components/navigation/command-palette";
 import { getGlobalShellSnapshot, type GlobalSearchSnapshot } from "@/actions/search";
 import { getSmartNotifications } from "@/actions/notifications";
@@ -149,6 +151,7 @@ function HeaderGreeting({ fallbackName }: { fallbackName?: string | null }) {
 
 export function Navbar() {
   const router = useRouter();
+  const { isMobile } = useViewport();
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [snapshot, setSnapshot] = useState<GlobalSearchSnapshot | null>(null);
   const [notifications, setNotifications] = useState<RescheduleProposal[]>([]);
@@ -218,8 +221,14 @@ export function Navbar() {
 
   return (
     <>
-      {/* Top Bar enxuta (56 px): Logo + Saudação + Barra de Pesquisa (⌘K) + Nova Ficha + Perfil */}
-      <header className="w-full overflow-x-clip border-b border-line bg-surface/85 backdrop-blur-xl supports-[backdrop-filter]:bg-surface/75 sticky top-0 z-40">
+      {/* Mobile (<1024px): Cápsula Espacial Superior + FAB + Sheet */}
+      <MobileTopBar
+        activeSession={snapshot?.activeSession}
+        notifications={notifications}
+      />
+
+      {/* Desktop (>=1024px): Top Bar enxuta */}
+      <header className="hidden lg:block w-full overflow-x-clip border-b border-line bg-surface/85 backdrop-blur-xl supports-[backdrop-filter]:bg-surface/75 sticky top-0 z-40">
         <div className="selye-container h-14 flex items-center justify-between gap-2 sm:gap-4 min-w-0">
           {/* Esquerda: Logo */}
           <div className="flex items-center gap-3 min-w-0 shrink-0">
@@ -236,24 +245,21 @@ export function Navbar() {
             </Link>
           </div>
 
-          {/* Centro: Barra de Pesquisa global (abre Command Palette ⌘K) */}
-          <div className="flex-1 max-w-md xl:max-w-xl min-w-0 max-sm:flex max-sm:justify-end">
+          {/* Centro: Barra de Pesquisa global (oculta no mobile para manter UI limpa) */}
+          <div className="hidden sm:block flex-1 max-w-md xl:max-w-xl min-w-0">
             <button
               type="button"
               onClick={() => setPaletteOpen(true)}
               aria-label="Buscar exercícios, fichas, atletas ou comandos (Ctrl+K)"
-              className="max-sm:w-9 max-sm:px-0 max-sm:justify-center w-full h-9 px-3 rounded-lg border border-line bg-background/60 hover:bg-foreground/[0.04] hover:border-mineral/60 text-muted flex items-center justify-between gap-2 text-xs transition-colors cursor-pointer"
+              className="w-full h-9 px-3 rounded-lg border border-line bg-background/60 hover:bg-foreground/[0.04] hover:border-mineral/60 text-muted flex items-center justify-between gap-2 text-xs transition-colors cursor-pointer"
             >
               <span className="flex items-center gap-2 min-w-0">
                 <Search size={14} className="text-muted shrink-0" />
-                <span className="truncate max-sm:hidden">
-                  <span className="sm:hidden">Buscar...</span>
-                  <span className="hidden sm:inline">
-                    Buscar exercícios, fichas, atletas...
-                  </span>
+                <span className="truncate">
+                  Buscar exercícios, fichas, atletas...
                 </span>
               </span>
-              <kbd className="hidden sm:inline-flex items-center px-1.5 py-0.5 rounded border border-line bg-surface text-[10px] font-mono text-muted shrink-0">
+              <kbd className="inline-flex items-center px-1.5 py-0.5 rounded border border-line bg-surface text-[10px] font-mono text-muted shrink-0">
                 ⌘K
               </kbd>
             </button>
@@ -261,13 +267,15 @@ export function Navbar() {
 
           {/* Direita: Registrar Atividade + Notificações (Sininho) + Streak + Perfil */}
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-            {/* Registrar Atividade (montado no mobile para o botão + da Bottom Pill) */}
-            <QuickActivityLauncher
-              variant="secondary"
-              compact={true}
-              hideTriggerOnMobile={true}
-              athleteProfile={snapshot?.athleteModalityProfile}
-            />
+            {/* Registrar Atividade (renderiza somente no desktop; no mobile fica abaixo para evitar listener duplicado) */}
+            {!isMobile && (
+              <QuickActivityLauncher
+                variant="secondary"
+                compact={true}
+                hideTriggerOnMobile={true}
+                athleteProfile={snapshot?.athleteModalityProfile}
+              />
+            )}
 
             {/* Sininho de Notificações com Inteligência Adaptativa */}
             <NotificationBell proposals={notifications} />
@@ -379,7 +387,17 @@ export function Navbar() {
         </div>
       </header>
 
-      {/* Bottom Floating Pill (todas as telas): apenas ícones; aba ativa = ícone + nome */}
+      {/* Launcher único no mobile (acionado pelo evento selye:open-quick-activity no FAB) */}
+      {isMobile && (
+        <QuickActivityLauncher
+          variant="secondary"
+          compact={true}
+          hideTriggerOnMobile={true}
+          athleteProfile={snapshot?.athleteModalityProfile}
+        />
+      )}
+
+      {/* Bottom Floating Pill (apenas desktop >=1024px) */}
       <BottomPill activeSession={snapshot?.activeSession} />
 
       {/* Command Palette (⌘K / Busca Global) */}
