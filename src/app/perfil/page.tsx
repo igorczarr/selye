@@ -1,37 +1,46 @@
 import { Suspense } from "react";
 import { Navbar } from "@/components/navigation/navbar";
-import { ProfileView } from "@/components/profile/profile-view";
-import { getProfileData } from "@/actions/profile";
+import { AreiaEuView } from "@/components/areia/areia-eu-view";
+import { getAreiaEuSnapshot } from "@/actions/areia-eu";
 
 export const instant = false;
 
-async function ProfileLoader() {
-  const data = await getProfileData();
-  return <ProfileView data={data} />;
-}
-
-function ProfileSkeleton() {
+async function EuLoader({
+  searchParams,
+}: {
+  searchParams: Promise<{ aba?: string; novo?: string }>;
+}) {
+  const resolved = await searchParams;
+  const rawTab = resolved.aba;
+  const initialTab: "salto" | "jogos" | "ajustes" =
+    rawTab === "jogos" || rawTab === "ajustes" ? rawTab : "salto";
+  const snapshot = await getAreiaEuSnapshot();
   return (
-    <div
-      className="flex flex-col gap-6 max-w-3xl mx-auto w-full"
-      aria-busy="true"
-      aria-label="Carregando perfil"
-    >
-      <div className="skeleton h-28 w-full" />
-      <div className="skeleton h-56 w-full" />
-      <div className="skeleton h-44 w-full" />
-      <div className="skeleton h-56 w-full" />
-    </div>
+    <AreiaEuView
+      data={snapshot}
+      initialTab={initialTab}
+      openNewMatch={resolved.novo === "1"}
+    />
   );
 }
 
-export default function PerfilPage() {
+export default function PerfilPage(props: {
+  searchParams: Promise<{ aba?: string; novo?: string }>;
+}) {
   return (
-    <div className="min-h-screen bg-background text-foreground flex flex-col pb-24">
+    <div className="min-h-screen bg-background text-foreground flex flex-col pb-28">
       <Navbar />
       <main className="selye-container pt-[calc(60px+var(--mobile-header-safe-top))] pb-28 pb-safe lg:py-8 flex-1">
-        <Suspense fallback={<ProfileSkeleton />}>
-          <ProfileLoader />
+        <Suspense
+          fallback={
+            <div className="max-w-2xl mx-auto flex flex-col gap-4" aria-busy="true">
+              <div className="skeleton h-16 w-48 rounded-xl" />
+              <div className="skeleton h-12 w-full rounded-full" />
+              <div className="skeleton h-52 w-full rounded-3xl" />
+            </div>
+          }
+        >
+          <EuLoader searchParams={props.searchParams} />
         </Suspense>
       </main>
     </div>

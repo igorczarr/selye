@@ -6,11 +6,10 @@ export interface NavItem {
 }
 
 export const MAIN_NAV_ITEMS: NavItem[] = [
-  { label: "Início", href: "/", iconName: "Home" },
-  { label: "Treinos", href: "/treinos", iconName: "Dumbbell" },
-  { label: "Comunidade", href: "/comunidade", iconName: "Users" },
-  { label: "Analytics", href: "/analytics", iconName: "BarChart3" },
-  { label: "Perfil", href: "/perfil", iconName: "User" },
+  { label: "Hoje", href: "/", iconName: "Sun" },
+  { label: "Plano", href: "/plano", iconName: "CalendarDays" },
+  { label: "Turma", href: "/turma", iconName: "Users" },
+  { label: "Eu", href: "/perfil", iconName: "User" },
 ];
 
 export const SECONDARY_NAV_ITEMS: NavItem[] = [

@@ -3,10 +3,9 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  Home,
-  Dumbbell,
+  Sun,
   CalendarDays,
-  Activity,
+  Users,
   User,
 } from "lucide-react";
 
@@ -18,38 +17,31 @@ export interface ActiveSessionPillInfo {
 
 const DESKTOP_ITEMS = [
   {
-    id: "home",
+    id: "hoje",
     label: "Hoje",
     href: "/",
     matchPrefixes: ["/"],
-    icon: Home,
+    icon: Sun,
   },
   {
-    id: "treinos",
-    label: "Treinar",
-    href: "/treinos",
-    matchPrefixes: ["/treinos"],
-    icon: Dumbbell,
-  },
-  {
-    id: "calendario",
-    label: "Calendário",
-    href: "/calendario",
-    matchPrefixes: ["/calendario"],
+    id: "plano",
+    label: "Plano",
+    href: "/plano",
+    matchPrefixes: ["/plano", "/calendario", "/treinos"],
     icon: CalendarDays,
   },
   {
-    id: "evolucao",
-    label: "Evolução",
-    href: "/evolucao",
-    matchPrefixes: ["/evolucao", "/performance", "/analytics"],
-    icon: Activity,
+    id: "turma",
+    label: "Turma",
+    href: "/turma",
+    matchPrefixes: ["/turma", "/equipes", "/comunidade"],
+    icon: Users,
   },
   {
-    id: "perfil",
+    id: "eu",
     label: "Eu",
     href: "/perfil",
-    matchPrefixes: ["/perfil", "/comunidade", "/equipes", "/integracoes"],
+    matchPrefixes: ["/perfil", "/evolucao", "/performance", "/analytics", "/integracoes"],
     icon: User,
   },
 ] as const;

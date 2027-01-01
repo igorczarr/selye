@@ -1,4 +1,10 @@
-export type DirectPushKind = "morning_checkin" | "workout_ready" | "test";
+export type DirectPushKind =
+  | "morning_checkin"
+  | "workout_ready"
+  | "milestone"
+  | "dupla"
+  | "after_game"
+  | "test";
 
 export interface PushPayload {
   title: string;
@@ -39,7 +45,7 @@ export function getLocalHourInTimezone(
       return parsed % 24;
     }
   } catch {
-    // Fallback para UTC-3 aproximado caso timezone seja invalido
+    return (date.getUTCHours() + 21) % 24;
   }
   return (date.getUTCHours() + 21) % 24;
 }
@@ -67,6 +73,27 @@ export function buildDirectPushPayload(
         tag: "selye-workout",
       };
     }
+    case "milestone":
+      return {
+        title: "Selye",
+        body: context?.routineTitle?.trim() || "Faltam 14 dias. Começa a afinar.",
+        url: "/plano",
+        tag: "selye-marco",
+      };
+    case "dupla":
+      return {
+        title: "Selye",
+        body: context?.routineTitle?.trim() || "Sua dupla treinou. Falta o seu.",
+        url: "/",
+        tag: "selye-dupla",
+      };
+    case "after_game":
+      return {
+        title: "Selye",
+        body: "Como foi? Registra em 20 segundos.",
+        url: "/perfil?aba=jogos&novo=1",
+        tag: "selye-depois-jogo",
+      };
     case "test":
     default:
       return {

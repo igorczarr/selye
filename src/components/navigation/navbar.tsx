@@ -30,7 +30,6 @@ import {
   Flame,
   Sun,
   Moon,
-  History,
   User,
   Users,
 } from "lucide-react";
@@ -175,8 +174,9 @@ export function Navbar() {
     }
     try {
       localStorage.setItem("selye-theme", next);
-    } catch {
-      // ignora em modo privado
+    } catch (err) {
+      document.documentElement.dataset.themeStorage =
+        err instanceof Error ? "unavailable" : "error";
     }
   };
 
@@ -345,21 +345,14 @@ export function Navbar() {
                       >
                         <UserButton.MenuItems>
                           <UserButton.Action
-                            label="Meu Perfil"
+                            label="Eu e ajustes"
                             labelIcon={<User size={14} className="text-accent-text" />}
                             onClick={() => router.push("/perfil")}
                           />
-                          {snapshot?.hasActiveCommunity && (
-                            <UserButton.Action
-                              label="Comunidade do Team"
-                              labelIcon={<Users size={14} className="text-accent-text" />}
-                              onClick={() => router.push("/comunidade")}
-                            />
-                          )}
                           <UserButton.Action
-                            label="Histórico de Atividades"
-                            labelIcon={<History size={14} className="text-accent-text" />}
-                            onClick={() => router.push("/evolucao?tab=historico")}
+                            label="Sua turma"
+                            labelIcon={<Users size={14} className="text-accent-text" />}
+                            onClick={() => router.push("/turma")}
                           />
                           <UserButton.Action
                             label={

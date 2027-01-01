@@ -10,12 +10,13 @@ import { MobileBottomSheet } from "@/components/ui/mobile-bottom-sheet";
 import type { ActiveSessionPillInfo } from "@/components/navigation/bottom-pill";
 import type { RescheduleProposal } from "@/core/performance/weekly-rescheduler";
 import {
-  Home,
-  Dumbbell,
+  Sun,
+  CalendarDays,
+  Users,
   User,
   Plus,
-  Zap,
-  PlusCircle,
+  Trophy,
+  ArrowUpRight,
   ArrowLeft,
 } from "lucide-react";
 
@@ -25,14 +26,21 @@ const CAPSULE_ITEMS = [
     label: "Hoje",
     href: "/",
     matchPrefixes: ["/"],
-    icon: Home,
+    icon: Sun,
   },
   {
-    id: "treinar",
-    label: "Treinar",
-    href: "/treinos",
-    matchPrefixes: ["/treinos"],
-    icon: Dumbbell,
+    id: "plano",
+    label: "Plano",
+    href: "/plano",
+    matchPrefixes: ["/plano", "/calendario", "/treinos"],
+    icon: CalendarDays,
+  },
+  {
+    id: "turma",
+    label: "Turma",
+    href: "/turma",
+    matchPrefixes: ["/turma", "/equipes", "/comunidade"],
+    icon: Users,
   },
   {
     id: "eu",
@@ -40,19 +48,16 @@ const CAPSULE_ITEMS = [
     href: "/perfil",
     matchPrefixes: [
       "/perfil",
-      "/calendario",
       "/evolucao",
       "/performance",
       "/analytics",
-      "/comunidade",
-      "/equipes",
       "/integracoes",
     ],
     icon: User,
   },
 ] as const;
 
-const PRIMARY_ROUTES = new Set(["/", "/treinos", "/perfil"]);
+const PRIMARY_ROUTES = new Set(["/", "/plano", "/turma", "/perfil"]);
 
 interface MobileTopBarProps {
   activeSession?: ActiveSessionPillInfo | null;
@@ -82,11 +87,6 @@ export function MobileTopBar({
     } else {
       router.push("/");
     }
-  };
-
-  const handleOpenQuickActivity = () => {
-    setQuickOpen(false);
-    window.dispatchEvent(new CustomEvent("selye:open-quick-activity"));
   };
 
   return (
@@ -213,40 +213,59 @@ export function MobileTopBar({
         accent="lima"
       >
         <div className="p-4 flex flex-col gap-2.5">
-          <button
-            type="button"
-            onClick={handleOpenQuickActivity}
-            className="relative w-full min-h-[56px] px-4 py-3 rounded-2xl border border-line bg-foreground/[0.025] active:bg-foreground/[0.06] flex items-center gap-3 text-left transition-colors cursor-pointer overflow-hidden"
+          <Link
+            href="/perfil?aba=jogos&novo=1"
+            onClick={() => setQuickOpen(false)}
+            className="relative w-full min-h-[56px] px-4 py-3 rounded-2xl border border-line bg-foreground/[0.025] active:bg-foreground/[0.06] flex items-center gap-3 text-left transition-colors overflow-hidden"
           >
             <span className="selye-rail bg-lima" aria-hidden="true" />
             <span className="w-10 h-10 rounded-xl bg-lima/20 text-accent-text flex items-center justify-center shrink-0">
-              <Zap size={18} />
+              <Trophy size={18} />
             </span>
             <div className="min-w-0">
               <p className="text-sm font-semibold text-foreground leading-tight">
-                Registrar atividade
+                Registrar jogo (20s)
               </p>
               <p className="text-xs text-muted mt-0.5 truncate">
-                Corrida, esporte ou treino livre
+                Dupla, resultado e esforço na areia
               </p>
             </div>
-          </button>
+          </Link>
 
           <Link
-            href="/treinos/novo"
+            href="/perfil?aba=salto"
             onClick={() => setQuickOpen(false)}
             className="relative w-full min-h-[56px] px-4 py-3 rounded-2xl border border-line bg-foreground/[0.025] active:bg-foreground/[0.06] flex items-center gap-3 text-left transition-colors overflow-hidden"
           >
             <span className="selye-rail bg-emerald-400" aria-hidden="true" />
             <span className="w-10 h-10 rounded-xl bg-foreground/8 text-foreground flex items-center justify-center shrink-0">
-              <PlusCircle size={18} />
+              <ArrowUpRight size={18} />
             </span>
             <div className="min-w-0">
               <p className="text-sm font-semibold text-foreground leading-tight">
-                Nova ficha
+                Medir meu salto
               </p>
               <p className="text-xs text-muted mt-0.5 truncate">
-                Monte um treino estruturado
+                Vídeo em câmera lenta e card
+              </p>
+            </div>
+          </Link>
+
+          <Link
+            href="/plano"
+            onClick={() => setQuickOpen(false)}
+            className="relative w-full min-h-[56px] px-4 py-3 rounded-2xl border border-line bg-foreground/[0.025] active:bg-foreground/[0.06] flex items-center gap-3 text-left transition-colors overflow-hidden"
+          >
+            <span className="selye-rail bg-mineral" aria-hidden="true" />
+            <span className="w-10 h-10 rounded-xl bg-foreground/8 text-foreground flex items-center justify-center shrink-0">
+              <CalendarDays size={18} />
+            </span>
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-foreground leading-tight">
+                Ver plano do campeonato
+              </p>
+              <p className="text-xs text-muted mt-0.5 truncate">
+                Fases, contagem e semana no CT
               </p>
             </div>
           </Link>

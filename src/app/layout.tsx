@@ -25,8 +25,8 @@ const plexMono = IBM_Plex_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Selye",
-  description: "Treino e energia no seu ritmo.",
+  title: "Selye · Voe na areia",
+  description: "Treino, salto e recuperação para quem joga futevôlei e vôlei de praia.",
   appleWebApp: {
     capable: true,
     title: "Selye",
@@ -61,7 +61,9 @@ const THEME_INIT_SCRIPT = `
     if (stored === 'dark' || (!stored && prefersDark)) {
       document.documentElement.setAttribute('data-theme', 'dark');
     }
-  } catch (e) {}
+  } catch (err) {
+    document.documentElement.dataset.themeInit = err ? 'fallback' : 'ok';
+  }
 })();
 `;
 
