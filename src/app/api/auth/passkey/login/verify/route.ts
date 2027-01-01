@@ -101,7 +101,11 @@ export async function POST(req: Request) {
       expiresInSeconds: 60,
     });
 
-    const res = NextResponse.json({ ok: true, ticket: signInToken.token });
+    const res = NextResponse.json({
+      ok: true,
+      ticket: signInToken.token,
+      url: signInToken.url,
+    });
     res.cookies.delete(PASSKEY_CHALLENGE_COOKIE);
     return res;
   } catch (err) {

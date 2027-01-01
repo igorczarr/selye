@@ -2,8 +2,7 @@
 
 import { useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
-import { useSignIn } from "@clerk/nextjs";
-import { startAuthentication } from "@simplewebauthn/browser";
+import { useClerk } from "@clerk/nextjs";
 import { markPasskeyEnrolled } from "@/lib/passkey-client-flag";
 import { ScanFace, Fingerprint, Loader2 } from "lucide-react";
 
@@ -19,7 +18,7 @@ export function PasskeyLoginButton({
   variant = "compact",
 }: PasskeyLoginButtonProps) {
   const router = useRouter();
-  const { signIn } = useSignIn();
+  const clerk = useClerk();
   const supported = useSyncExternalStore(
     emptySubscribe,
     getPasskeySupported,
@@ -48,6 +47,7 @@ export function PasskeyLoginButton({
         return;
       }
 
+      const { startAuthentication } = await import("@simplewebauthn/browser");
       const assertion = await startAuthentication({ optionsJSON: options });
 
       const verifyRes = await fetch("/api/auth/passkey/login/verify", {
@@ -55,7 +55,12 @@ export function PasskeyLoginButton({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(assertion),
       });
-      const verified = await verifyRes.json();
+      const verified = (await verifyRes.json()) as {
+        ok?: boolean;
+        ticket?: string;
+        url?: string;
+        error?: string;
+      };
 
       if (!verifyRes.ok || !verified?.ticket) {
         setErrorMsg(
@@ -65,26 +70,32 @@ export function PasskeyLoginButton({
         return;
       }
 
-      if (!signIn) {
-        setErrorMsg("Sistema de login ainda carregando. Tente de novo.");
-        return;
-      }
-
-      const ticketResult = await signIn.ticket({ ticket: verified.ticket });
-      if (ticketResult?.error) {
-        setErrorMsg("Não foi possível concluir o acesso. Tente novamente.");
-        return;
-      }
-
-      const finalResult = await signIn.finalize();
-      if (finalResult?.error) {
-        setErrorMsg("Não foi possível abrir sua sessão. Tente novamente.");
-        return;
-      }
-
       markPasskeyEnrolled(true);
-      router.replace("/");
-      router.refresh();
+
+      const signInResource = clerk.client?.signIn;
+      if (signInResource && typeof signInResource.create === "function") {
+        try {
+          const attempt = await signInResource.create({
+            strategy: "ticket",
+            ticket: verified.ticket,
+          });
+          if (attempt?.createdSessionId) {
+            await clerk.setActive({ session: attempt.createdSessionId });
+            router.replace("/");
+            router.refresh();
+            return;
+          }
+        } catch {
+          // Cai para o redirect oficial de SignInToken.url abaixo
+        }
+      }
+
+      if (verified.url) {
+        window.location.href = verified.url;
+        return;
+      }
+
+      setErrorMsg("Não foi possível concluir o acesso. Tente novamente.");
     } catch (err: unknown) {
       const name =
         typeof err === "object" && err !== null && "name" in err

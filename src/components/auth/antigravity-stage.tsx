@@ -142,9 +142,13 @@ export function AntigravityAuthStage({
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext("2d", { alpha: true });
-    if (!ctx) return;
+    const ctx = canvas ? canvas.getContext("2d", { alpha: true }) : null;
+    if (!canvas || !ctx) {
+      setIsExitingPreloader(true);
+      setShowPreloader(false);
+      onRevealRef.current?.(true);
+      return;
+    }
 
     const prefersReducedMotion = window.matchMedia(
       "(prefers-reduced-motion: reduce)"
@@ -495,8 +499,14 @@ export function AntigravityAuthStage({
 
     rafId = window.requestAnimationFrame(renderFrame);
 
+    // Failsafe independente de requestAnimationFrame (browsers que pausam/throttlam RAF)
+    const failsafeTimer = window.setTimeout(() => {
+      triggerAntigravityRelease();
+    }, MAX_WAIT_MS + 100);
+
     return () => {
       window.cancelAnimationFrame(rafId);
+      window.clearTimeout(failsafeTimer);
       if (unmountTimer) clearTimeout(unmountTimer);
       if (resizeTimer) clearTimeout(resizeTimer);
       themeObserver.disconnect();

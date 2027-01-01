@@ -1,10 +1,11 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useAuth } from "@clerk/nextjs";
 import { SelyeLogo } from "@/components/brand/logo";
 import { AntigravityAuthStage } from "@/components/auth/antigravity-stage";
+import { useViewport } from "@/hooks/use-viewport";
 
 type AuthShellProps = {
   mode: "login" | "signup";
@@ -12,29 +13,42 @@ type AuthShellProps = {
 };
 
 /**
- * Shell minimalista de autenticação (Padrão Antigravity + Caixa Central Única).
- * Executa o pre-loader zero-gravity na entrada e, em seguida, revela exclusivamente
- * a caixa de autenticação centralizada na tela.
+ * Shell minimalista de autenticação.
+ * - Mobile (<1024px): abre imediatamente sem canvas/pre-loader bloqueante.
+ * - Desktop (>=1024px): executa o pre-loader zero-gravity com failsafe automático.
  */
 export function AuthShell({ mode, children }: AuthShellProps) {
   const { isLoaded } = useAuth();
+  const { isMobile } = useViewport();
   const [revealed, setRevealed] = useState(false);
   const [pointerInsideCard, setPointerInsideCard] = useState(false);
 
+  const effectiveRevealed = isMobile || revealed;
+
+  useEffect(() => {
+    if (isMobile || revealed) return;
+    const timer = window.setTimeout(() => {
+      setRevealed(true);
+    }, 2400);
+    return () => window.clearTimeout(timer);
+  }, [isMobile, revealed]);
+
   return (
     <div className="selye-auth-viewport relative flex min-h-dvh w-full items-center justify-center overflow-x-clip p-4 sm:p-6">
-      <AntigravityAuthStage
-        isAuthReady={Boolean(isLoaded)}
-        onRevealChange={setRevealed}
-        isPointerInsideCard={pointerInsideCard}
-      />
+      {!isMobile && (
+        <AntigravityAuthStage
+          isAuthReady={Boolean(isLoaded)}
+          onRevealChange={setRevealed}
+          isPointerInsideCard={pointerInsideCard}
+        />
+      )}
 
       <main
-        aria-hidden={!revealed}
+        aria-hidden={!effectiveRevealed}
         onPointerEnter={() => setPointerInsideCard(true)}
         onPointerLeave={() => setPointerInsideCard(false)}
-        className={`relative z-10 w-full max-w-[404px] transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] ${
-          revealed
+        className={`relative z-10 w-full max-w-[404px] transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+          effectiveRevealed
             ? "translate-y-0 scale-100 opacity-100"
             : "pointer-events-none translate-y-3.5 scale-[0.98] opacity-0"
         }`}
@@ -45,7 +59,7 @@ export function AuthShell({ mode, children }: AuthShellProps) {
             <Link
               href="/"
               aria-label="Selye — Página inicial"
-              tabIndex={revealed ? 0 : -1}
+              tabIndex={effectiveRevealed ? 0 : -1}
               className="inline-flex items-center rounded-md transition-opacity hover:opacity-85"
             >
               <SelyeLogo height={28} className="text-foreground" />
@@ -62,7 +76,7 @@ export function AuthShell({ mode, children }: AuthShellProps) {
                 Ainda não tem uma conta?{" "}
                 <Link
                   href="/sign-up"
-                  tabIndex={revealed ? 0 : -1}
+                  tabIndex={effectiveRevealed ? 0 : -1}
                   className="font-semibold text-foreground underline decoration-line underline-offset-4 transition-colors hover:text-accent-text hover:decoration-current"
                 >
                   Criar conta
@@ -73,7 +87,7 @@ export function AuthShell({ mode, children }: AuthShellProps) {
                 Já possui uma conta?{" "}
                 <Link
                   href="/login"
-                  tabIndex={revealed ? 0 : -1}
+                  tabIndex={effectiveRevealed ? 0 : -1}
                   className="font-semibold text-foreground underline decoration-line underline-offset-4 transition-colors hover:text-accent-text hover:decoration-current"
                 >
                   Entrar
@@ -89,28 +103,53 @@ export function AuthShell({ mode, children }: AuthShellProps) {
 
 /** Placeholder interno dimensionalmente alinhado enquanto o formulário do Clerk monta. */
 export function AuthFormFallback() {
+  const [stalled, setStalled] = useState(false);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setStalled(true);
+    }, 8000);
+    return () => window.clearTimeout(timer);
+  }, []);
+
   return (
-    <div className="w-full space-y-4 py-1" aria-hidden="true">
-      <div className="mx-auto space-y-2 text-center">
-        <div className="skeleton mx-auto h-6 w-44 rounded-md" />
-        <div className="skeleton mx-auto h-4 w-60 rounded-md" />
-      </div>
-      <div className="skeleton mt-5 h-11 w-full rounded-[12px]" />
-      <div className="py-1">
-        <div className="h-px w-full bg-line/70" />
-      </div>
-      <div className="space-y-2">
-        <div className="skeleton h-3.5 w-16 rounded" />
+    <div className="w-full space-y-4 py-1">
+      <div className="space-y-4" aria-hidden="true">
+        <div className="mx-auto space-y-2 text-center">
+          <div className="skeleton mx-auto h-6 w-44 rounded-md" />
+          <div className="skeleton mx-auto h-4 w-60 rounded-md" />
+        </div>
+        <div className="skeleton mt-5 h-11 w-full rounded-[12px]" />
+        <div className="py-1">
+          <div className="h-px w-full bg-line/70" />
+        </div>
+        <div className="space-y-2">
+          <div className="skeleton h-3.5 w-16 rounded" />
+          <div className="skeleton h-11 w-full rounded-[12px]" />
+        </div>
         <div className="skeleton h-11 w-full rounded-[12px]" />
       </div>
-      <div className="skeleton h-11 w-full rounded-[12px]" />
+
+      {stalled && (
+        <div className="pt-2 text-center">
+          <p className="text-xs text-muted mb-2">
+            O formulário está demorando para carregar.
+          </p>
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="btn btn-ghost h-9 px-4 rounded-full text-xs font-semibold"
+          >
+            Recarregar
+          </button>
+        </div>
+      )}
     </div>
   );
 }
 
 /**
- * Fallback de Suspense da rota: espelha exatamente o quadro zero do pre-loader
- * para que não exista nenhum salto visual entre SSR e hidratação no cliente.
+ * Fallback de Suspense da rota: espelha o visual limpo da tela de acesso.
  */
 export function AuthSkeleton() {
   return (
