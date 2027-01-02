@@ -9,6 +9,7 @@ import * as schema from "@/db/schema";
 import { getOrCreateDemoUser } from "./workout";
 import { getAnnualConsistencyForUser, syncUserStreakFromActivity } from "./areia-streak";
 import { getFriendsNetworkSnapshot } from "./areia-friends";
+import { loadUserVitalitySnapshot } from "./areia-vitality-helper";
 import { isWebPushConfigured, sendPushToUser } from "@/lib/web-push";
 import { getLocalTodayDateStr } from "@/lib/date";
 import { summarizeJumpEvolution } from "@/core/areia/jump-calculator";
@@ -98,9 +99,13 @@ export async function getAreiaEuSnapshot(): Promise<AreiaEuSnapshot> {
   }
 
   const privatePainHistory: PrivatePainHistoryItem[] = [];
+  let todayCheckinForVitality: { sleep: number; energy: number; body: number; focus: number } | null = null;
   for (const row of checkinRows) {
     const parsed = parseAreiaCheckinNotes(row.notes);
     if (!parsed) continue;
+    if (!todayCheckinForVitality && parsed.localDate === todayStr) {
+      todayCheckinForVitality = { sleep: parsed.sleep, energy: parsed.energy, body: parsed.body, focus: parsed.focus };
+    }
     const regions = ALL_PAIN_REGIONS.filter((k) => parsed.painMap[k] > 0).map((k) => PAIN_REGION_LABELS[k]);
     if (regions.length === 0) continue;
     privatePainHistory.push({
@@ -110,12 +115,16 @@ export async function getAreiaEuSnapshot(): Promise<AreiaEuSnapshot> {
       note: parsed.painNote,
     });
   }
+  const vitalityState = await loadUserVitalitySnapshot({ userId: user.id, todayCheckin: todayCheckinForVitality });
 
   return {
     userName: user.name,
     userUsername: user.username ?? null,
+    bio: user.bio ?? null,
     sandSport,
     sandSports,
+    habitTrackerEnabled: vitalityState.habitTrackerEnabled,
+    vitality: vitalityState.vitality,
     weeklyStreak: Math.max(streakRows[0]?.currentWeeklyStreak ?? 0, consistency.currentWeeklyStreak),
     consistency,
     championshipTitle: activeGoal?.eventTitle ?? null,

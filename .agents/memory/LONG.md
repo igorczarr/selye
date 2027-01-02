@@ -3,8 +3,8 @@
 
 ## 1. Identidade e Tese do Produto
 - **Projeto:** Selye Areia ("Pronto pro game")
-- **Tese Central:** O atleta marca o campeonato, executa seus treinos/fichas no Selye, acompanha sua streak anual e evolui com sua dupla e turma.
-- **Nicho:** Futevôlei e Vôlei de Praia com suporte completo a fichas de força e hábitos saudáveis.
+- **Tese Central:** O atleta marca o campeonato, executa suas tarefas e treino do dia, acompanha sua evolucao na conta e compartilha jogos e parcerias com sua turma.
+- **Nicho:** Futevôlei e Vôlei de Praia com suporte completo a fichas de força e hábitos saudáveis opcionais.
 - **Assinatura:** *Voe na areia · Pronto pro game.*
 
 ## 2. Arquitetura Raiz
@@ -17,9 +17,10 @@
 - [ADR-02] Zero DDL destrutivo: tudo mapeado nas 51 tabelas Drizzle existentes (`0000`–`0005`).
 - [ADR-03] Professor do CT publica treino/aviso/desafio no Mural sem editar o plano individual dos alunos.
 - [ADR-04] Dores especificas (11 regioes) sao opcionais, nao restritivas e estritamente privadas.
-- [ADR-05] Execucao nativa de fichas (`WorkoutRunner`), habitos (`DailyHabitsWidget`) e streak anual (`X/365`) preservados no centro de **Hoje**.
-- [ADR-06] Conta & Notificacoes: `Ajustes`, `Habitos` e `Notificacoes` (push-only, sem e-mail) vivem em abas dedicadas do Manage Account (`SelyeUserButton` / `UserButton.UserProfilePage`), com pontinho de nao lidas no avatar e apenas o numero de dias ativos no topo.
-- [ADR-07] Alinhamento Plano <-> Fichas: fonte unica bidirecional entre `dayRoutineMap` e `workout_templates.dayOfWeek`; o checklist de **Hoje** reflete exatamente os exercicios da ficha vinculada ao dia.
+- [ADR-05] Home enxuta: `Treino e fichas` oculto (`WorkoutRunner` so em sessao ativa); botao `+` exibe apenas o treino do dia (`todayWorkout`) para iniciar em 1 toque; widget de ritmo lista **Tarefas de hoje** (`daily-tasks.ts`, nao a ficha completa); check-in intuitivo ao lado da Meta; lista de habitos (`DailyHabitsWidget`) opcional via Manage Account.
+- [ADR-06] Conta & Notificacoes (`SelyeUserButton` / `UserButton.UserProfilePage`): 4 abas dedicadas — `Notificacoes` (push-only + pontinho de nao lidas no avatar), `Ajustes`, `Progresso` (streak anual `X/365`, salto `g·t²/8`, historico fisico privado) e `Habitos` (com toggle opcional para exibir em Hoje); topo exibe apenas o numero limpo de dias ativos.
+- [ADR-07] Alinhamento Plano <-> Fichas: fonte unica bidirecional entre `dayRoutineMap` e `workout_templates.dayOfWeek`.
+- [ADR-08] Superficies sociais distintas: **`Eu`** (`/perfil`) estilo perfil do Facebook (capa, avatar, parcerias, publicacoes e jogos compartilhaveis) e **`Turma`** (`/turma`) estilo WhatsApp na lista de conversas + Slack/X/Threads nos fios abertos com respostas encadeadas.
 
 ## 4. Invariantes Inegociaveis
 - **Dor privada:** `painMap`, `painImpact` e `painNote` nunca vazam para dupla, Feed, Resenha, Ranking ou cards compartilhados.

@@ -8,6 +8,8 @@ import * as schema from "@/db/schema";
 import { getOrCreateDemoUser } from "./workout";
 import { getLocalTodayDateStr } from "@/lib/date";
 import { getUserHealthyHabitsSnapshot } from "./habits";
+import { loadUserVitalitySnapshot } from "./areia-vitality-helper";
+import type { SelyeVitalitySnapshot } from "@/core/areia/health-vitality";
 import type { PrivatePainHistoryItem } from "./areia-types";
 import type { HealthyHabitsSnapshot } from "@/core/habits/healthy-habits-catalog";
 import {
@@ -24,7 +26,9 @@ export interface AccountSettingsSnapshot {
   duplaNotificationsEnabled: boolean;
   championshipRemindersEnabled: boolean;
   ctNoticesEnabled: boolean;
+  habitTrackerEnabled: boolean;
   showDailyHabitsOnHome: boolean;
+  vitality: SelyeVitalitySnapshot;
   isProfilePrivate: boolean;
   weeklyGoalDays: number;
   physicalHistory: PrivatePainHistoryItem[];
@@ -102,8 +106,16 @@ export async function getAccountSettingsSnapshot(): Promise<AccountSettingsSnaps
       : [meta?.sandSport ?? "beach_volleyball"];
 
   const prefMap = new Map(prefRows.map((p) => [p.category, p.channelPush]));
-  const showDailyHabitsOnHome =
-    prefRows.find((p) => p.category === "home_habits")?.channelInApp ?? false;
+  const latestParsedCheckin = checkinRows.map((r) => parseAreiaCheckinNotes(r.notes)).find((p) => p !== null) ?? null;
+  const todayStr = getLocalTodayDateStr();
+  const todayCheckinForVitality = latestParsedCheckin && latestParsedCheckin.localDate === todayStr
+    ? { sleep: latestParsedCheckin.sleep, energy: latestParsedCheckin.energy, body: latestParsedCheckin.body, focus: latestParsedCheckin.focus }
+    : null;
+  const vitalityState = await loadUserVitalitySnapshot({
+    userId: user.id,
+    todayCheckin: todayCheckinForVitality,
+    healthyHabits,
+  });
 
   const physicalHistory: PrivatePainHistoryItem[] = [];
   for (const row of checkinRows) {
@@ -131,7 +143,9 @@ export async function getAccountSettingsSnapshot(): Promise<AccountSettingsSnaps
     duplaNotificationsEnabled: prefMap.get("dupla") ?? true,
     championshipRemindersEnabled: prefMap.get("training") ?? true,
     ctNoticesEnabled: prefMap.get("team") ?? true,
-    showDailyHabitsOnHome,
+    habitTrackerEnabled: vitalityState.habitTrackerEnabled,
+    showDailyHabitsOnHome: vitalityState.showDailyHabitsOnHome,
+    vitality: vitalityState.vitality,
     isProfilePrivate: profileRows[0]?.isPrivate ?? false,
     weeklyGoalDays: weeklyGoalRows[0]?.targetDaysPerWeek ?? 3,
     physicalHistory: physicalHistory.slice(0, 10),
@@ -141,7 +155,7 @@ export async function getAccountSettingsSnapshot(): Promise<AccountSettingsSnaps
 
 async function upsertNotificationPref(
   userId: string,
-  category: "dupla" | "training" | "team" | "home_habits",
+  category: "dupla" | "training" | "team" | "home_habits" | "habit_tracker",
   opts: { push?: boolean; inApp?: boolean }
 ) {
   const [existing] = await db
@@ -181,6 +195,7 @@ export async function updateAccountSettingsAction(input: {
   duplaNotificationsEnabled?: boolean;
   championshipRemindersEnabled?: boolean;
   ctNoticesEnabled?: boolean;
+  habitTrackerEnabled?: boolean;
   showDailyHabitsOnHome?: boolean;
   isProfilePrivate?: boolean;
   weeklyGoalDays?: number;
@@ -195,6 +210,9 @@ export async function updateAccountSettingsAction(input: {
   }
   if (typeof input.ctNoticesEnabled === "boolean") {
     await upsertNotificationPref(user.id, "team", { push: input.ctNoticesEnabled });
+  }
+  if (typeof input.habitTrackerEnabled === "boolean") {
+    await upsertNotificationPref(user.id, "habit_tracker", { inApp: input.habitTrackerEnabled, push: false });
   }
   if (typeof input.showDailyHabitsOnHome === "boolean") {
     await upsertNotificationPref(user.id, "home_habits", { inApp: input.showDailyHabitsOnHome, push: false });

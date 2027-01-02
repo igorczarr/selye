@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CalendarDays, Dumbbell, Pencil, Plus, SlidersHorizontal, Trophy } from "lucide-react";
+import { Dumbbell, Pencil, Play, Plus, SlidersHorizontal, Trophy } from "lucide-react";
 import { saveAreiaChampionship } from "@/actions/areia-plan";
 import { startWorkout } from "@/actions/workout";
 import type { AreiaHomeAndPlanSnapshot } from "@/actions/areia-types";
@@ -21,7 +21,7 @@ import { PlanDayEditorSheet } from "@/components/areia/plan-day-editor-sheet";
 
 export function AreiaPlanoView({ data }: { data: AreiaHomeAndPlanSnapshot }) {
   const router = useRouter();
-  const [tab, setTab] = useState<"plano" | "fichas">("plano");
+  const [selectedJsDay, setSelectedJsDay] = useState<number>(data.todayJsDay);
   const [editOpen, setEditOpen] = useState(false);
   const [editingDay, setEditingDay] = useState<AreiaWeekDayPlan | null>(null);
   const [isPending, startTransition] = useTransition();
@@ -72,230 +72,267 @@ export function AreiaPlanoView({ data }: { data: AreiaHomeAndPlanSnapshot }) {
   const days = data.roadmap.daysUntil;
   const levelLabel = ATHLETE_LEVEL_LABELS[data.championship?.athleteLevel ?? "intermediario"];
   const focusLabel = PLAN_FOCUS_LABELS[data.championship?.focus ?? "equilibrado"];
-  const metaTitle = data.championship?.eventTitle?.trim() || "";
+  const metaTitle = data.championship?.eventTitle?.trim() || "Próximo campeonato";
+  const selectedDay =
+    data.weekSchedule.find((d) => d.jsDay === selectedJsDay) ?? data.weekSchedule[0] ?? null;
 
   return (
     <div className="flex flex-col gap-5 max-w-2xl mx-auto">
       <header className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h1 className="t-h1">Seu plano</h1>
-          {metaTitle && (
-            <p className="text-sm text-muted mt-0.5 truncate">para {metaTitle}</p>
-          )}
+          <p className="text-xs text-muted mt-0.5 truncate">
+            {levelLabel} · {focusLabel} · {data.championship?.sessionDurationMin ?? 30} min/sessão
+          </p>
         </div>
         <button
           type="button"
           onClick={() => setEditOpen(true)}
-          className="h-10 px-3.5 rounded-full border border-line bg-surface text-xs font-semibold text-foreground inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+          className="h-9 px-3.5 rounded-full border border-line bg-surface hover:border-lima text-xs font-semibold text-foreground inline-flex items-center gap-1.5 cursor-pointer shrink-0"
         >
           <SlidersHorizontal size={13} />
-          <span>Personalizar</span>
+          <span>Ajustar</span>
         </button>
       </header>
 
-      <div className="grid grid-cols-2 p-1 rounded-full bg-surface border border-line gap-1">
-        {(
-          [
-            { id: "plano", label: "Meu plano" },
-            { id: "fichas", label: `Minhas fichas (${data.userRoutines.length})` },
-          ] as const
-        ).map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            onClick={() => setTab(item.id)}
-            className={`h-10 rounded-full text-xs font-bold cursor-pointer transition-colors ${
-              tab === item.id ? "bg-lima text-grafite" : "text-muted hover:text-foreground"
-            }`}
-          >
-            {item.label}
-          </button>
-        ))}
-      </div>
+      {/* 1. Hero Featured Card unificando Meta + Contagem + Stepper das 4 fases */}
+      <section className="rounded-3xl p-5 bg-noite text-osso border border-white/10 shadow-[var(--shadow-md)] flex flex-col gap-4 relative overflow-hidden">
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-[radial-gradient(circle_at_90%_10%,rgba(199,227,91,0.18),transparent_55%)] pointer-events-none"
+        />
 
-      {tab === "plano" && (
-        <>
-          <section className="rounded-3xl p-5 bg-noite text-osso border border-white/10 shadow-[var(--shadow-md)] flex flex-col gap-3">
-            <div className="flex items-center justify-between gap-4">
-              <div className="min-w-0">
-                <span className="text-xs font-semibold text-lima inline-flex items-center gap-1.5">
-                  <Trophy size={14} />
-                  {data.roadmap.currentPhase.labelPt}
-                </span>
-                <p className="text-sm text-nevoa mt-1">{data.roadmap.currentPhase.focusPt}</p>
-              </div>
-              <div className="text-right shrink-0">
-                <span className="t-data text-3xl sm:text-4xl font-bold text-white leading-none block">
-                  {days > 0 ? `${days}` : days === 0 ? "0" : "+"}
-                </span>
-                <span className="text-[11px] text-nevoa">
-                  {days > 0 ? "dias" : days === 0 ? "é hoje" : "concluído"}
-                </span>
-              </div>
-            </div>
+        <div className="relative z-10 flex items-start justify-between gap-4">
+          <div className="min-w-0">
+            <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-lima inline-flex items-center gap-1.5">
+              <Trophy size={12} />
+              <span>{data.roadmap.currentPhase.labelPt}</span>
+            </span>
+            <h2 className="font-display text-xl sm:text-2xl font-extrabold text-white mt-1 truncate">
+              {metaTitle}
+            </h2>
+            <p className="text-xs text-nevoa mt-1">{data.roadmap.currentPhase.focusPt}</p>
+          </div>
 
-            <div className="flex items-center gap-1.5 flex-wrap pt-1">
-              <span className="px-2.5 py-1 rounded-full bg-white/10 text-[11px] font-semibold text-osso">{levelLabel}</span>
-              <span className="px-2.5 py-1 rounded-full bg-white/10 text-[11px] font-semibold text-osso">{focusLabel}</span>
-              <span className="px-2.5 py-1 rounded-full bg-white/10 text-[11px] font-semibold text-osso t-data">
-                {data.championship?.sessionDurationMin ?? 30} min/sessão
+          <div className="text-right shrink-0">
+            <span className="t-data text-4xl font-bold text-lima leading-none block">
+              {days > 0 ? `${days}` : days === 0 ? "0" : "+"}
+            </span>
+            <span className="text-[10px] uppercase tracking-wider text-nevoa">
+              {days > 0 ? "dias" : days === 0 ? "hoje" : "pós"}
+            </span>
+          </div>
+        </div>
+
+        {/* Barra horizontal compacta das 4 fases (sem os 4 cards prolixos) */}
+        <div className="relative z-10 grid grid-cols-4 gap-2 pt-1">
+          {data.roadmap.phases.map((phase) => {
+            const active = phase.code === data.roadmap.currentPhase.code;
+            return (
+              <div key={phase.code} className="flex flex-col gap-1.5 min-w-0">
+                <div
+                  className={`h-1.5 rounded-full transition-colors ${
+                    active ? "bg-lima" : "bg-white/15"
+                  }`}
+                />
+                <span
+                  className={`text-[10px] font-bold truncate ${
+                    active ? "text-lima" : "text-nevoa"
+                  }`}
+                >
+                  {phase.labelPt}
+                </span>
+                <span className="text-[9px] text-nevoa/75 t-data truncate">
+                  {phase.windowLabelPt}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+
+        {(data.championship?.targetJumpCm || data.championship?.customNotes) && (
+          <div className="relative z-10 flex items-center gap-2 flex-wrap border-t border-white/10 pt-2.5 text-[11px] text-nevoa">
+            {data.championship?.targetJumpCm && (
+              <span className="px-2.5 py-0.5 rounded-full bg-lima/20 font-bold text-lima t-data">
+                Meta salto: {data.championship.targetJumpCm} cm
               </span>
-              {data.championship?.targetJumpCm && (
-                <span className="px-2.5 py-1 rounded-full bg-lima/20 text-[11px] font-bold text-lima t-data">
-                  Meta salto: {data.championship.targetJumpCm} cm
+            )}
+            {data.championship?.customNotes && (
+              <span className="truncate">{data.championship.customNotes}</span>
+            )}
+          </div>
+        )}
+      </section>
+
+      {data.roadmap.shortNoticeMessagePt && (
+        <p className="rounded-2xl border border-lima/40 bg-lima/10 px-4 py-2.5 text-xs font-medium text-foreground">
+          {data.roadmap.shortNoticeMessagePt}
+        </p>
+      )}
+
+      {/* 2. Seletor horizontal Seg–Dom + 1 Card Focado do Dia */}
+      <section className="flex flex-col gap-3">
+        <div className="flex items-center justify-between gap-2 px-0.5">
+          <h2 className="text-sm font-bold text-foreground">Semana</h2>
+          <span className="text-[11px] text-muted">Toque no dia para ver ou editar</span>
+        </div>
+
+        <div className="grid grid-cols-7 gap-1.5">
+          {data.weekSchedule.map((day) => {
+            const isSelected = day.jsDay === selectedJsDay;
+            const isToday = day.jsDay === data.todayJsDay;
+            const hasActivity = day.isCtDay || day.isPhysicalDay || Boolean(day.linkedRoutineId);
+            return (
+              <button
+                key={day.jsDay}
+                type="button"
+                onClick={() => setSelectedJsDay(day.jsDay)}
+                className={`rounded-2xl py-2.5 px-1 flex flex-col items-center gap-1 border cursor-pointer transition-all ${
+                  isSelected
+                    ? "bg-lima text-grafite border-lima shadow-sm font-bold"
+                    : isToday
+                      ? "bg-surface border-lima/60 text-foreground"
+                      : "bg-surface border-line text-muted hover:text-foreground"
+                }`}
+              >
+                <span className="text-[10px] font-bold uppercase tracking-tight">
+                  {day.shortLabelPt.slice(0, 3)}
                 </span>
+                <span
+                  className={`w-1.5 h-1.5 rounded-full ${
+                    hasActivity
+                      ? isSelected
+                        ? "bg-grafite"
+                        : "bg-lima"
+                      : "bg-transparent"
+                  }`}
+                />
+              </button>
+            );
+          })}
+        </div>
+
+        {selectedDay && (
+          <div className="rounded-3xl border border-line bg-surface p-4 flex items-center justify-between gap-3 shadow-[var(--shadow-sm)]">
+            <div className="min-w-0">
+              <div className="flex items-center gap-2">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-accent-text">
+                  {selectedDay.shortLabelPt}
+                  {selectedDay.jsDay === data.todayJsDay ? " · Hoje" : ""}
+                </span>
+                <span className="text-[10px] text-muted t-data">
+                  {selectedDay.durationMinutes > 0 ? `${selectedDay.durationMinutes} min` : "Livre"}
+                </span>
+              </div>
+              <p className="text-base font-bold text-foreground mt-0.5 truncate">
+                {selectedDay.slotLabelPt}
+                {selectedDay.isCtDay && selectedDay.isPhysicalDay ? " + CT" : ""}
+              </p>
+              {selectedDay.linkedRoutineTitle && (
+                <p className="text-xs text-muted mt-0.5 truncate">
+                  Ficha: {selectedDay.linkedRoutineTitle}
+                </p>
               )}
             </div>
 
-            {data.championship?.customNotes && (
-              <p className="text-xs text-nevoa border-t border-white/10 pt-2.5">
-                {data.championship.customNotes}
-              </p>
-            )}
-          </section>
-
-          {data.roadmap.shortNoticeMessagePt && (
-            <p className="rounded-2xl border border-lima/40 bg-lima/10 px-4 py-3 text-xs font-medium text-foreground">
-              {data.roadmap.shortNoticeMessagePt}
-            </p>
-          )}
-
-          <section className="card p-5 flex flex-col gap-3">
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="t-h3">Semana personalizada</h2>
-              <span className="text-[11px] text-muted">Toque no dia para editar</span>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => setEditingDay(selectedDay)}
+                className="h-9 px-3 rounded-full border border-line bg-background hover:border-lima text-xs font-semibold text-foreground inline-flex items-center gap-1 cursor-pointer"
+              >
+                <Pencil size={12} />
+                <span>Editar</span>
+              </button>
+              {selectedDay.linkedRoutineId && selectedDay.linkedRoutineTitle && (
+                <button
+                  type="button"
+                  disabled={isPending}
+                  onClick={() =>
+                    handleStartRoutine(selectedDay.linkedRoutineTitle!, selectedDay.linkedRoutineId!)
+                  }
+                  className="h-9 px-3.5 rounded-full bg-lima text-grafite text-xs font-bold inline-flex items-center gap-1 cursor-pointer disabled:opacity-60"
+                >
+                  <Play size={11} />
+                  <span>Treinar</span>
+                </button>
+              )}
             </div>
+          </div>
+        )}
+      </section>
 
-            <div className="grid grid-cols-1 gap-2">
-              {data.weekSchedule.map((day) => {
-                const isToday = day.jsDay === data.todayJsDay;
-                return (
-                  <button
-                    key={day.jsDay}
-                    type="button"
-                    onClick={() => setEditingDay(day)}
-                    className={`rounded-2xl border px-3.5 py-3 flex items-center justify-between gap-3 text-left cursor-pointer transition-colors hover:border-lima ${
-                      isToday ? "border-lima bg-lima/10" : "border-line bg-surface"
-                    }`}
-                  >
-                    <div className="flex items-center gap-3 min-w-0">
-                      <span className={`w-10 text-xs font-bold t-data shrink-0 ${isToday ? "text-accent-text" : "text-muted"}`}>
-                        {day.shortLabelPt}
-                      </span>
-                      <div className="min-w-0">
-                        <p className="text-sm font-semibold text-foreground truncate">
-                          {day.slotLabelPt}
-                          {day.isCtDay && day.isPhysicalDay ? " + CT" : ""}
-                        </p>
-                        {day.linkedRoutineTitle && (
-                          <p className="text-[11px] text-accent-text truncate">
-                            Ficha vinculada: {day.linkedRoutineTitle}
-                          </p>
-                        )}
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-2 shrink-0">
-                      <span className="t-data text-xs text-muted">
-                        {day.durationMinutes > 0 ? `${day.durationMinutes}m` : "Livre"}
-                      </span>
-                      <Pencil size={13} className="text-muted" />
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          </section>
+      {/* 3. Vitrine Editorial Minhas Fichas na mesma página */}
+      <section className="flex flex-col gap-2.5">
+        <div className="flex items-center justify-between gap-2 px-0.5">
+          <h2 className="text-sm font-bold text-foreground">
+            Minhas fichas ({data.userRoutines.length})
+          </h2>
+          <Link
+            href="/treinos/novo"
+            className="h-8 px-3 rounded-full bg-foreground text-background text-xs font-bold inline-flex items-center gap-1"
+          >
+            <Plus size={13} />
+            <span>Nova ficha</span>
+          </Link>
+        </div>
 
-          <section className="card p-5 flex flex-col gap-3">
-            <div className="flex items-center gap-2">
-              <CalendarDays size={16} className="text-accent-text" />
-              <h2 className="t-h3">Caminho até o campeonato</h2>
-            </div>
-            <div className="flex flex-col gap-2">
-              {data.roadmap.phases.map((phase) => {
-                const active = phase.code === data.roadmap.currentPhase.code;
-                return (
-                  <div
-                    key={phase.code}
-                    className={`rounded-2xl border px-4 py-3 flex items-start justify-between gap-3 ${
-                      active ? "border-lima bg-lima/12" : "border-line bg-foreground/[0.015]"
-                    }`}
-                  >
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2">
-                        <span className="text-sm font-bold text-foreground">{phase.labelPt}</span>
-                        {active && (
-                          <span className="px-2 py-0.5 rounded-full bg-lima text-grafite text-[10px] font-bold uppercase">
-                            Agora
-                          </span>
-                        )}
-                      </div>
-                      <p className="text-xs text-muted mt-0.5">{phase.focusPt}</p>
-                    </div>
-                    <span className="t-data text-[11px] text-muted shrink-0 pt-0.5">{phase.windowLabelPt}</span>
-                  </div>
-                );
-              })}
-            </div>
-            <p className="text-[11px] text-muted pt-1">{data.roadmap.coachReviewDisclaimer}</p>
-          </section>
-        </>
-      )}
-
-      {tab === "fichas" && (
-        <div className="flex flex-col gap-3">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs text-muted">Use suas fichas completas no treino de hoje.</span>
-            <Link href="/treinos/novo" className="btn btn-primary h-9 px-3.5 rounded-full text-xs font-bold inline-flex items-center gap-1">
-              <Plus size={14} />
-              <span>Nova ficha</span>
+        {data.userRoutines.length === 0 ? (
+          <div className="rounded-3xl border border-line bg-surface p-5 text-center flex flex-col items-center gap-2.5">
+            <Dumbbell size={20} className="text-muted" />
+            <p className="text-xs text-muted">Crie sua primeira ficha para vincular aos dias da semana.</p>
+            <Link href="/treinos/novo" className="btn btn-primary h-9 px-4 rounded-full text-xs font-bold">
+              Criar ficha
             </Link>
           </div>
-
-          {data.userRoutines.length === 0 ? (
-            <section className="card p-6 text-center flex flex-col items-center gap-3">
-              <Dumbbell size={24} className="text-muted" />
-              <p className="text-sm text-muted">Você ainda não criou nenhuma ficha de treino.</p>
-              <Link href="/treinos/novo" className="btn btn-primary h-10 px-5 rounded-full text-xs font-bold">
-                Criar minha primeira ficha
-              </Link>
-            </section>
-          ) : (
-            data.userRoutines.map((r) => {
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            {data.userRoutines.map((r) => {
               const linkedDays = data.weekSchedule
                 .filter((d) => d.linkedRoutineId === r.id)
-                .map((d) => d.shortLabelPt);
+                .map((d) => d.shortLabelPt.slice(0, 3));
               return (
-                <div key={r.id} className="card p-4 flex items-center justify-between gap-3">
+                <div
+                  key={r.id}
+                  className="rounded-2xl border border-line bg-surface p-3.5 flex flex-col justify-between gap-3"
+                >
                   <div className="min-w-0">
                     <p className="text-sm font-bold text-foreground truncate">{r.title}</p>
-                    <p className="text-xs text-muted mt-0.5">
+                    <p className="text-[11px] text-muted mt-0.5">
                       {r.exerciseCount} exercícios
                       {linkedDays.length > 0 ? ` · ${linkedDays.join(", ")}` : ""}
                     </p>
                   </div>
-                  <div className="flex items-center gap-2 shrink-0">
-                    <Link href={`/treinos/${r.id}/editar`} className="h-9 px-3 rounded-full border border-line text-xs font-semibold text-foreground inline-flex items-center">
+                  <div className="flex items-center gap-2">
+                    <Link
+                      href={`/treinos/${r.id}/editar`}
+                      className="h-8 px-3 rounded-full border border-line text-[11px] font-semibold text-foreground inline-flex items-center hover:border-lima"
+                    >
                       Editar
                     </Link>
                     <button
                       type="button"
                       disabled={isPending}
                       onClick={() => handleStartRoutine(r.title, r.id)}
-                      className="h-9 px-3.5 rounded-full bg-lima text-grafite text-xs font-bold inline-flex items-center cursor-pointer disabled:opacity-60"
+                      className="h-8 px-3.5 rounded-full bg-lima text-grafite text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer disabled:opacity-60"
                     >
-                      Treinar
+                      <Play size={10} />
+                      <span>Treinar</span>
                     </button>
                   </div>
                 </div>
               );
-            })
-          )}
-        </div>
-      )}
+            })}
+          </div>
+        )}
+      </section>
 
-      {/* Sheet: Personalizar plano do atleta */}
-      <MobileBottomSheet open={editOpen} onClose={() => setEditOpen(false)} title="Personalizar seu plano" accent="lima">
+      <p className="text-[11px] text-muted text-center px-2">
+        {data.roadmap.coachReviewDisclaimer}
+      </p>
+
+      {/* Sheet: Personalizar plano */}
+      <MobileBottomSheet open={editOpen} onClose={() => setEditOpen(false)} title="Ajustar seu plano" accent="lima">
         <div className="p-4 flex flex-col gap-3.5">
           <input type="text" value={eventTitle} onChange={(e) => setEventTitle(e.target.value)} placeholder="Nome do campeonato" className="h-11 px-3.5 rounded-xl border border-line bg-background text-base text-foreground" />
           <div className="grid grid-cols-2 gap-2">
@@ -348,10 +385,10 @@ export function AreiaPlanoView({ data }: { data: AreiaHomeAndPlanSnapshot }) {
             </label>
           </div>
 
-          <textarea value={customNotes} onChange={(e) => setCustomNotes(e.target.value)} rows={2} placeholder="Observações do ciclo (ex.: foco em defesa, recuperação do torneio anterior...)" className="p-3 rounded-xl border border-line bg-background text-base text-foreground resize-none" />
+          <textarea value={customNotes} onChange={(e) => setCustomNotes(e.target.value)} rows={2} placeholder="Observações do ciclo..." className="p-3 rounded-xl border border-line bg-background text-base text-foreground resize-none" />
 
           <button type="button" onClick={handleSave} disabled={isPending} className="btn btn-primary h-12 rounded-full text-sm font-semibold w-full">
-            {isPending ? "Salvando..." : "Salvar personalização"}
+            {isPending ? "Salvando..." : "Salvar ajustes"}
           </button>
         </div>
       </MobileBottomSheet>

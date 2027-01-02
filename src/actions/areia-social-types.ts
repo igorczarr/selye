@@ -23,6 +23,9 @@ export interface SocialFeedPostDto {
   teamName: string | null;
   authorId: string;
   authorName: string;
+  authorUsername: string | null;
+  isFromFollowed: boolean;
+  isOwnPost: boolean;
   postType: "activity_checkin" | "social_post" | "ct_workout" | "ct_notice" | "ct_challenge";
   text: string;
   mediaUrl: string | null;

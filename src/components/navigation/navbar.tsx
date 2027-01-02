@@ -16,7 +16,7 @@ import { MobileTopBar } from "@/components/navigation/mobile-top-bar";
 import { useViewport } from "@/hooks/use-viewport";
 import { CommandPalette } from "@/components/navigation/command-palette";
 import { getGlobalShellSnapshot, type GlobalSearchSnapshot } from "@/actions/search";
-import { QuickActivityLauncher } from "@/components/home/quick-activity-modal";
+import { RegisterTrainingSheet } from "@/components/areia/register-training-sheet";
 import { resolveUserRole } from "@/core/auth/rbac";
 import { buildContextualGreeting } from "@/core/navigation/greeting";
 import {
@@ -255,15 +255,8 @@ export function Navbar() {
 
           {/* Direita: Registrar Atividade + Notificações (Sininho) + Streak + Perfil */}
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-            {/* Registrar Atividade (renderiza somente no desktop; no mobile fica abaixo para evitar listener duplicado) */}
-            {!isMobile && (
-              <QuickActivityLauncher
-                variant="secondary"
-                compact={true}
-                hideTriggerOnMobile={true}
-                athleteProfile={snapshot?.athleteModalityProfile}
-              />
-            )}
+            {/* Registrar treino (renderiza somente no desktop; no mobile fica abaixo para evitar listener duplicado) */}
+            {!isMobile && <RegisterTrainingSheet hideTriggerOnMobile={true} />}
 
             {/* Dias ativos no ano (sino movido para o avatar da conta) */}
             <Link
@@ -327,15 +320,8 @@ export function Navbar() {
         </div>
       </header>
 
-      {/* Launcher único no mobile (acionado pelo evento selye:open-quick-activity no FAB) */}
-      {isMobile && (
-        <QuickActivityLauncher
-          variant="secondary"
-          compact={true}
-          hideTriggerOnMobile={true}
-          athleteProfile={snapshot?.athleteModalityProfile}
-        />
-      )}
+      {/* Launcher único no mobile (acionado pelo evento selye:open-quick-activity no botão +) */}
+      {isMobile && <RegisterTrainingSheet hideTriggerOnMobile={true} />}
 
       {/* Bottom Floating Pill (apenas desktop >=1024px) */}
       <BottomPill activeSession={snapshot?.activeSession} />

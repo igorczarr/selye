@@ -10,7 +10,7 @@ import { getOrCreateDemoUser } from "./workout";
 import { getPartnerDuplaSummaryForUser, joinByInviteCode } from "./areia-dupla";
 import { getAnnualConsistencyForUser, syncUserStreakFromActivity } from "./areia-streak";
 import { loadRoutineQuickOptions, syncRoutineTemplateDayOfWeek } from "./areia-routines-helper";
-import { getShowDailyHabitsOnHome } from "./areia-settings";
+import { loadUserVitalitySnapshot } from "./areia-vitality-helper";
 import { buildTodayDailyTasks } from "@/core/areia/daily-tasks";
 import { getLocalJsDay, getLocalTodayDateStr } from "@/lib/date";
 import {
@@ -43,7 +43,7 @@ export async function getAreiaHomeAndPlanSnapshot(): Promise<AreiaHomeAndPlanSna
   const todayStr = getLocalTodayDateStr();
   const todayJsDay = getLocalJsDay();
 
-  const [profileRows, goalRows, checkinRows, sessionRows, dailyCheckinKeysRows, dupla, consistency, userRoutines, showDailyHabitsOnHome] =
+  const [profileRows, goalRows, checkinRows, sessionRows, dailyCheckinKeysRows, dupla, consistency, userRoutines] =
     await Promise.all([
       db.select({ onboardingCompletedAt: schema.profiles.onboardingCompletedAt }).from(schema.profiles).where(eq(schema.profiles.userId, user.id)).limit(1),
       db.select().from(schema.planningGoals).where(and(eq(schema.planningGoals.userId, user.id), eq(schema.planningGoals.status, "active"))).orderBy(desc(schema.planningGoals.updatedAt)).limit(3),
@@ -53,7 +53,6 @@ export async function getAreiaHomeAndPlanSnapshot(): Promise<AreiaHomeAndPlanSna
       getPartnerDuplaSummaryForUser(user.id),
       getAnnualConsistencyForUser(user.id, todayStr),
       loadRoutineQuickOptions(user.id),
-      getShowDailyHabitsOnHome(user.id),
     ]);
 
   const activeRow = goalRows.find((g) => parseAreiaGoalMetadata(g.notes) !== null) ?? goalRows[0] ?? null;
@@ -107,6 +106,12 @@ export async function getAreiaHomeAndPlanSnapshot(): Promise<AreiaHomeAndPlanSna
     : null;
 
   const todayCheckin = checkinRows.map((r) => parseAreiaCheckinNotes(r.notes)).find((p) => p && p.localDate === todayStr) ?? null;
+  const vitalityState = await loadUserVitalitySnapshot({
+    userId: user.id,
+    todayCheckin: todayCheckin
+      ? { sleep: todayCheckin.sleep, energy: todayCheckin.energy, body: todayCheckin.body, focus: todayCheckin.focus }
+      : null,
+  });
   const roadmap = buildBackwardChampionshipRoadmap(todayStr, targetDate, priority);
   const weekSchedule = buildAreiaWeekSchedule({
     sandSport,
@@ -153,7 +158,10 @@ export async function getAreiaHomeAndPlanSnapshot(): Promise<AreiaHomeAndPlanSna
     userName: user.name,
     onboardingCompleted: Boolean(profileRows[0]?.onboardingCompletedAt || championship),
     todayStr, todayJsDay, sandSport, sandSports, championship, roadmap, weekSchedule,
-    todayPrescription, todayDailyTasks, showDailyHabitsOnHome,
+    todayPrescription, todayDailyTasks,
+    habitTrackerEnabled: vitalityState.habitTrackerEnabled,
+    showDailyHabitsOnHome: vitalityState.showDailyHabitsOnHome,
+    vitality: vitalityState.vitality,
     todayLinkedRoutineId: todayRoutine?.id ?? null,
     todayCompletedExerciseKeys: dailyCheckinKeysRows.filter((r) => r.completed).map((r) => r.commitmentKey),
     todayCheckin, trainedToday, dupla, consistency, userRoutines,

@@ -12,6 +12,7 @@ import {
   Clock,
   Copy,
   Flame,
+  HeartPulse,
   Play,
   Trophy,
   Users,
@@ -163,8 +164,18 @@ export function AreiaHojeView({
           </p>
         </div>
 
-        {/* Check-in intuitivo ao lado do botão de Meta */}
+        {/* Check-in intuitivo + selo discreto de Vitalidade ao lado da Meta */}
         <div className="flex items-center gap-2 shrink-0 flex-wrap">
+          {data.habitTrackerEnabled && (
+            <Link
+              href="/perfil?aba=progresso"
+              aria-label={`Índice de vitalidade ${data.vitality.score} de 100`}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full border border-line bg-surface text-xs font-semibold text-foreground shrink-0 hover:border-lima transition-colors"
+            >
+              <HeartPulse size={12} className="text-accent-text" />
+              <span className="t-data">{data.vitality.score}</span>
+            </Link>
+          )}
           <button
             type="button"
             onClick={() => setCheckinOpen(true)}

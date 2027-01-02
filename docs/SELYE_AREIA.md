@@ -1,10 +1,9 @@
-# Selye Areia — Arquitetura & Produto Consolidados (v4.4 · "Pronto pro game")
+# Selye Areia — Arquitetura & Produto Consolidados (v4.5 · "Pronto pro game")
 
-> **Ajustes v4.4:** **Home (`Hoje`) limpa** (`Treino e fichas` oculto; `WorkoutRunner` só aparece se houver treino em andamento); botão **`+`** mostra **apenas o treino do dia** para iniciar em 1 toque; widget de ritmo exibe **Tarefas de hoje** (não a ficha inteira); **Check-in intuitivo** ao lado do botão de **Meta**; **Lista de hábitos opcional** configurável em **Manage Account → Hábitos**; **Progresso** movido para **Manage Account → Progresso**; aba **`Eu`** refeita estilo **perfil do Facebook** (capa, avatar, parcerias, publicações e jogos compartilháveis); aba **`Turma`** estilo **WhatsApp** na lista de conversas + **Slack / X / Threads** ao abrir cada fio com respostas encadeadas.  
-> **Ajustes v4.3:** **Treino e fichas** dentro do botão **`+`** (início rápido das fichas reais ou treino livre); **Notificações** movidas para o avatar da conta (pontinho de não lidas + aba `Notificações` na dock do Manage Account); topo limpo exibindo apenas o número de **dias ativos**; card de ritmo em **Hoje** com botão **Reduzir / Expandir** e ação **"Fechar treino"**; cabeçalho de **Plano** simplificado para **"Seu plano"** + *"para {meta}"*; sincronização bidirecional **Plano ↔ Fichas** (`dayRoutineMap` ↔ `workout_templates.dayOfWeek`, checklist de Hoje populado pelos exercícios reais da ficha vinculada).  
-> **Ajustes v4.2:** Checklist progressivo com barra de progresso em **Hoje** (sem atividades genéricas e sem ícone de estrela); **Sino refeito** (push-only, sem e-mail, leitura persistida de verdade e toques divertidos recíprocos entre parceiros); **Diário de jogos** com seleção de parceiro e adversários pela rede de amigos + modo **Baba / Rachão** (estilo GymRats); **Ajustes** movido para o **Manage Account** (`/ajustes` e `UserButton.UserProfilePage`); esportes (um, outro ou ambos) selecionados internamente; **Histórico físico** no lugar de "histórico privado de dor".  
+> **Ajustes v4.5:** Aba **`Eu`** (`/perfil`) remodelada em **Feed de Notícias vivo** (entrada padrão com rail horizontal de avatares, filtros `Para você | Seguindo | Jogos & Treinos`, posts de amigos seguidos em `follows` com `visibility IN ("followers", "public")`, e Sheet editorial ao tocar no amigo) + **Página de Perfil Editorial** completa (Hero com fade mineral/areia, 4 bento cards, card *Featured* do campeonato e vitrine de publicações). **Manage Account → Hábitos** agora possui chave **`Ativar Tracker de Saúde & Hábitos`** (pack de 6 pilares em 1 clique) gerando o **Índice de Vitalidade & Recuperação (`0–100`)** nos 5 pilares fisiológicos (visível em `Hábitos`, `Progresso` e selo discreto em `Hoje`). Botão **`+`** e Navbar substituem o atalho redundante por **`Registrar treino`** com **5 categorias específicas** (Areia & Quadra, Cardio & Endurance com pace automático, Força & Potência, Mobilidade & Recuperação, Coletivos & Lutas) + bloco privado de **Saúde & Disposição**. Aba **`Plano`** redesenhada sem prolixidade (1 Hero *Featured* Card com barra das 4 fases integrada + strip `Seg–Dom` com card focado do dia + vitrine `Minhas Fichas` na mesma visão). Cron **`/api/notifications/daily-digest`** conectado a `selectDailyAutoNotification` com trava persistida de **1 envio/dia**. Podados 5 componentes órfãos/substituídos.  
+> **Ajustes v4.4:** Home limpa (`WorkoutRunner` só em sessão ativa), botão `+` com treino do dia em 1 toque, Tarefas de hoje no card de ritmo, Check-in ao lado da Meta, `Turma` WhatsApp + fios Slack/X/Threads, `Progresso` no Manage Account.  
 > **Assinatura:** *Voe na areia · Pronto pro game.*  
-> **Esportes:** Futevôlei e Vôlei de Praia (com execução completa de fichas de força/condicionamento no Selye).  
+> **Esportes:** Futevôlei e Vôlei de Praia (com registro categorizado de atividades paralelas e fichas completas de força/condicionamento).  
 > **Atualizado em:** Janeiro de 2027.
 
 ---
@@ -13,46 +12,37 @@
 
 | Aba | Rota | O que tem |
 | --- | --- | --- |
-| **Hoje** | `/` | Pílula de streak & dias ativos no ano (`Xd · Y/365`), check-in **"Pronto pro game?"** (4 dimensões 1–5 + dores opcionais e privadas em 11 regiões), sugestão da fase do campeonato, **`WorkoutRunner` completo** (execução real de fichas com séries/peso/reps/cronômetro), **`DailyHabitsWidget`** (hábitos saudáveis diários) e card da dupla |
-| **Plano** | `/plano` | Contagem regressiva, personalização por atleta (nível, foco, duração, meta de salto, notas), semana editável dia a dia com vínculo às **fichas reais do Selye** e sub-aba **`Minhas fichas`** |
-| **Turma** | `/turma` | Rede social atlética fechada com 4 sub-abas: **`Feed`** (estilo X + GymRats com foto, atividade, reações, comentários e compartilhamento externo), **`Resenha`** (chat estilo WhatsApp/Telegram com aviso fixado), **`Ranking`** (placar semanal estilo GymRats) e **`Grupos`** (Dupla, Grupo de Amigos, Mural do CT e moderação) |
-| **Eu** | `/perfil` | **`Progresso`** (card de **Dias Ativos no Ano `X/365`** + heatmap 84 dias + medidor de salto `g·t²/8` + card Stories), **`Jogos`** (diário em 20s + card compartilhável) e **`Ajustes`** (esporte, `HealthyHabitsManager`, Face ID, avisos da dupla 22h–7h, histórico privado de dor, exportação LGPD) |
+| **Hoje** | `/` | Cabeçalho enxuto com selo discreto de **Vitalidade (`0–100`)** quando ativo, check-in **"Pronto pro game?"**, pílula de Meta/contagem regressiva, widget de ritmo com **Tarefas de hoje**, `WorkoutRunner` somente em sessão ativa, `DailyHabitsWidget` opcional e card da dupla |
+| **Plano** | `/plano` | **1 Hero *Featured* Card** (campeonato + contagem regressiva + barra horizontal compacta das 4 fases), strip horizontal **`Seg–Dom`** com card focado do dia selecionado e vitrine **`Minhas fichas`** na mesma página |
+| **Turma** | `/turma` | Lista de conversas estilo **WhatsApp** (Dupla, Grupos fechados, Mural do CT) abrindo fios estilo **Slack / X / Threads** com reações, respostas encadeadas e moderação |
+| **Eu** | `/perfil` | Entrada no **Feed de Notícias** (`Para você | Seguindo | Jogos & Treinos`, inclui posts `followers`/`public` de amigos seguidos em `follows` respeitando bloqueios), acesso em 1 toque à **Página de Perfil Editorial** (Hero com fade, 4 bento cards, card *Featured*, vitrine recente), **Diário de Jogos** e **Parcerias** |
 
 ---
 
-## 2. Check-in Diário "Pronto pro game?" (Flexível e Privado)
+## 2. Saúde & Vitalidade, Check-in e Privacidade
 
-- **4 dimensões rápidas (1–5):** Sono, Energia, Corpo e Foco.
-- **Mapa de dor opcional (recolhido por padrão):** 11 regiões específicas agrupadas em **Superiores** (`Ombro`, `Cotovelo / Punho`, `Pescoço / Trapézio`), **Tronco** (`Lombar`, `Core / Abdômen`) e **Inferiores** (`Quadril / Adutor`, `Posterior de coxa`, `Anterior de coxa`, `Joelho`, `Panturrilha`, `Tornozelo / Pé`) + nota privada opcional.
-- **Não restritivo:** o Selye sugere adaptações opcionais conforme a região, mas preserva a autonomia do atleta para seguir sua ficha. Dor que trava o treino exibe aviso ético para avaliação profissional.
-- **Privacidade absoluta:** `painMap`, `painImpact` e `painNote` ficam restritos a `body_metrics` (`visibility = "private"`) e nunca aparecem na dupla, Feed, Resenha, Ranking ou cards compartilhados.
-
----
-
-## 3. Consistência Anual, Fichas & Hábitos
-
-- **Execução nativa:** `WorkoutRunner` e `/treinos` continuam completos no Selye. Toda sessão concluída, treino rápido ou jogo em 20s atualiza a tabela `streaks` via `syncUserStreakFromActivity`.
-- **Dias ativos no ano:** `AnnualStreakCard` mostra `X/365` dias ativos, streak diária, recorde diário, streak semanal e mapa de calor das últimas 12 semanas (84 dias).
-- **Hábitos saudáveis:** `DailyHabitsWidget` em **Hoje** e `HealthyHabitsManager` em **Eu → Ajustes (`#habitos`)**.
+- **Índice de Vitalidade & Recuperação (`src/core/areia/health-vitality.ts`):** cruza os **5 pilares fisiológicos de hábitos** (`Hidratação`, `Luz & Sono`, `Nutrição`, `Movimento`, `Mente & Foco`), o **check-in diário** (sono, energia, corpo, foco 1–5) e a **disposição média recente** dos treinos registrados.
+- **Privacidade absoluta:** `painMap`, `painImpact`, `painNote` e `bodyRecoveryFeel` (sensação corporal pós-treino) permanecem **estritamente privados** e nunca vazam para `posts`, Feed `Eu`, cards PNG, `Turma`, Ranking ou tela bloqueada.
+- **Limite ético:** indicador de bem-estar e prontidão — nunca diagnostica nem promete evitar lesões.
 
 ---
 
-## 4. Plano Customizável por Atleta
+## 3. `Registrar treino` Categorizado (`src/core/areia/training-categories.ts`)
 
-Em `/plano`, o atleta pode ajustar:
-- **Esporte**, **Campeonato**, **Data**, **Prioridade** (`principal` ou `preparatorio`).
-- **Nível** (`iniciante`, `intermediario`, `avancado`, `competitivo`).
-- **Foco** (`equilibrado`, `salto_explosao`, `forca_prevencao`, `resistencia_torneio`).
-- **Duração preferida** (`20`, `30`, `45`, `60 min`), **Meta de salto (cm)** e **Notas**.
-- **Edição dia-a-dia (`Seg`–`Dom`):** escolher entre `CT`, `Treino físico`, `CT + Físico` ou `Recuperar`, **vincular ficha real** criada em `/treinos` e definir rótulo próprio.
+Acessível pelo botão **`+`** (mobile) e pelo botão **`Registrar treino`** (desktop), com modos **`Registrar concluído`** e **`Iniciar ao vivo`**:
 
-O professor do CT segue apenas com publicação no Mural (`Treino`, `Aviso`, `Desafio`) sem editar o plano individual dos alunos.
+1. **Areia & Quadra** (Futevôlei, Vôlei de Praia, Beach Tennis): sets/jogos e intensidade técnica.
+2. **Cardio & Endurance** (Corrida, Ciclismo, Natação, Caminhada): distância (`km`), altimetria opcional e **ritmo/velocidade calculado automaticamente** (`/km`, `km/h`, `/100m`).
+3. **Força & Potência** (Musculação, Funcional, Calistenia): foco muscular e séries concluídas.
+4. **Mobilidade & Recuperação** (Alongamento, Yoga, Liberação/Fisio): alívio pós-sessão (`1–5`).
+5. **Coletivos & Lutas** (Futebol, Futsal, Lutas): intensidade competitiva.
+
+Bloco fixo **Saúde & Disposição**: disposição pré-treino (`1–5`), esforço percebido (`RPE`) com prévia de carga (`UA`) e sensação corporal pós-sessão (`1–5`, privada).
 
 ---
 
-## 5. Turma como Rede Social (WhatsApp + Telegram + GymRats + X)
+## 4. Notificações Push-Only (Máx. 1 Automática/Dia)
 
-- **Feed:** posts com foto comprimida no cliente, anexo de treino/jogo concluído, reações (`"Bora!"`, `"Voou"`, `"Tamo junto"`), comentários inline (`comments`) e botão **Compartilhar fora** (Card PNG `1080×1080` via `navigator.share` / download para WhatsApp, Instagram, Telegram e X).
-- **Resenha:** chat por sala (CT, Grupo de Amigos ou Dupla) com bolhas e aviso fixado do professor no topo.
-- **Ranking:** placar semanal estilo GymRats ordenado por dias ativos na semana, treinos e minutos.
-- **Segurança:** denúncia (`moderation_reports`) e bloqueio bidirecional (`user_blocks`) desde o dia 1.
+- Cron **`/api/notifications/daily-digest`** conectado a `selectDailyAutoNotification` via `src/actions/areia-daily-digest-helper.ts`.
+- Trava persistida em `schema.notifications` com `category = "daily_auto:YYYY-MM-DD"`, respeitando silêncio `22h–7h` (`America/Sao_Paulo`) e **zero e-mail** (salvo `SELYE_ENABLE_EMAIL==="true"`).
+- Manage Account (`SelyeUserButton`) centraliza 4 abas: **`Notificações`**, **`Ajustes`**, **`Progresso`** e **`Hábitos`**.

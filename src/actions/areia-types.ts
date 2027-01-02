@@ -1,5 +1,6 @@
 import type { AnnualConsistencySummary } from "@/core/areia/activity-consistency";
 import type { DailyTaskItem } from "@/core/areia/daily-tasks";
+import type { SelyeVitalitySnapshot } from "@/core/areia/health-vitality";
 import type {
   AreiaWeekDayPlan,
   ChampionshipRoadmap,
@@ -67,7 +68,9 @@ export interface AreiaHomeAndPlanSnapshot {
   weekSchedule: AreiaWeekDayPlan[];
   todayPrescription: TodaySandPrescription;
   todayDailyTasks: DailyTaskItem[];
+  habitTrackerEnabled: boolean;
   showDailyHabitsOnHome: boolean;
+  vitality: SelyeVitalitySnapshot;
   todayLinkedRoutineId: string | null;
   todayCompletedExerciseKeys: string[];
   todayCheckin: AreiaCheckinPayload | null;
@@ -110,8 +113,11 @@ export interface PrivatePainHistoryItem {
 export interface AreiaEuSnapshot {
   userName: string;
   userUsername: string | null;
+  bio: string | null;
   sandSport: SandSportCode;
   sandSports: SandSportCode[];
+  habitTrackerEnabled: boolean;
+  vitality: SelyeVitalitySnapshot;
   weeklyStreak: number;
   consistency: AnnualConsistencySummary;
   championshipTitle: string | null;

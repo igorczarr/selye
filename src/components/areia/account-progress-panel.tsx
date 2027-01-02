@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Lock } from "lucide-react";
+import { HeartPulse, Lock } from "lucide-react";
 import { getAreiaEuSnapshot } from "@/actions/areia-eu";
 import type { AreiaEuSnapshot } from "@/actions/areia-types";
 import { AnnualStreakCard } from "@/components/areia/annual-streak-card";
@@ -53,9 +53,32 @@ export function AccountProgressPanel() {
       <div className="border-b border-line pb-2.5">
         <h2 className="text-lg font-bold tracking-tight">Progresso</h2>
         <p className="text-xs text-muted mt-0.5">
-          Sua consistência no ano, evolução de salto e histórico físico privado.
+          Sua consistência no ano, vitalidade, evolução de salto e histórico físico privado.
         </p>
       </div>
+
+      {data.habitTrackerEnabled && (
+        <section className="rounded-2xl bg-noite text-osso border border-white/10 p-4 flex items-center justify-between gap-3">
+          <div className="flex items-start gap-2.5 min-w-0">
+            <span className="w-9 h-9 rounded-xl bg-lima/20 text-lima flex items-center justify-center shrink-0">
+              <HeartPulse size={16} />
+            </span>
+            <div className="min-w-0">
+              <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-lima">
+                Vitalidade & Recuperação
+              </p>
+              <p className="text-sm font-bold text-white truncate">{data.vitality.headlinePt}</p>
+              <p className="text-[11px] text-nevoa line-clamp-2">{data.vitality.summaryPt}</p>
+            </div>
+          </div>
+          <div className="text-right shrink-0">
+            <span className="t-data text-3xl font-bold text-lima leading-none block">
+              {data.vitality.score}
+            </span>
+            <span className="text-[10px] text-nevoa">/100</span>
+          </div>
+        </section>
+      )}
 
       <AnnualStreakCard consistency={data.consistency} athleteName={data.userName} />
 

@@ -21,12 +21,15 @@ async function EuLoader({
   ]);
   const dupla = await getPartnerDuplaSummaryForUser(social.currentUserId);
 
-  const initialTab =
+  const initialMode =
     resolved.aba === "jogos"
       ? "jogos"
       : resolved.aba === "parcerias"
         ? "parcerias"
-        : "publicacoes";
+        : resolved.aba === "perfil"
+          ? "perfil"
+          : "feed";
+  const openComposer = resolved.aba === "publicacoes";
   const openProgressSheet = resolved.aba === "progresso" || resolved.aba === "salto";
 
   return (
@@ -35,8 +38,9 @@ async function EuLoader({
       social={social}
       network={network}
       dupla={dupla}
-      initialTab={initialTab}
+      initialMode={initialMode}
       openNewMatch={resolved.novo === "1"}
+      openComposer={openComposer}
       openProgressSheet={openProgressSheet}
     />
   );

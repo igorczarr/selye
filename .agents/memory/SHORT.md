@@ -2,14 +2,15 @@
 <!-- Teto rigoroso: 40 linhas | Sobrescreva a cada handoff -->
 
 ## Foco Atual
-- Validar em localhost os ajustes v4.4 (Home limpa, botão `+` só treino do dia, `Eu` estilo Facebook, `Turma` WhatsApp + Threads, `Progresso` e `Hábitos` opcionais no Manage Account).
+- Release v4.4 publicada em `origin/main` (`50b2b2a`). Proximo ciclo: validar em localhost/mobile, corrigir visibilidade de posts de amigos seguidos (`follows`) no perfil `Eu` e podar arquivos orfaos.
 
 ## Concluido na Ultima Sessao
-- **Home (`Hoje`):** `Treino e fichas` oculto (`WorkoutRunner` só aparece em sessão ativa); check-in intuitivo (`Fazer check-in` / `Check-in feito`) ao lado da Meta; widget de ritmo agora lista **Tarefas de hoje** (`daily-tasks.ts`, TDD 164/164); `DailyHabitsWidget` opcional controlado no Manage Account.
-- **Botão `+`:** exibe **apenas o treino do dia** (`todayWorkout`) para iniciar em 1 toque via `startWorkout`.
-- **Manage Account (`SelyeUserButton`):** adicionada aba **`Progresso`** (`AccountProgressPanel`: streak anual, salto, histórico físico); aba **`Hábitos`** ganhou toggle **"Mostrar lista de hábitos na tela Hoje"** (default oculto).
-- **Aba `Eu` (`/perfil`):** refeita estilo **perfil do Facebook** (capa, avatar, stats, compositor de publicações, faixa de parcerias, timeline da comunidade e abas `Publicações | Jogos | Parcerias`; `GamesDiaryTab` permite publicar tanto Partida quanto Baba).
-- **Aba `Turma` (`/turma`):** lista estilo **WhatsApp** (busca, filtros, preview, contador) abrindo cada conversa em **fios estilo Slack / X / Threads** (`TurmaThreadRoom` com reações e respostas encadeadas).
+- **Home (`Hoje`):** `Treino e fichas` oculto (`WorkoutRunner` so em sessao ativa); check-in intuitivo (`Fazer check-in` / `Check-in feito`) ao lado da Meta; widget de ritmo agora lista **Tarefas de hoje** (`daily-tasks.ts`, TDD 164/164); `DailyHabitsWidget` opcional via Manage Account.
+- **Botao `+`:** exibe **apenas o treino do dia** (`todayWorkout`) para iniciar em 1 toque via `startWorkout`.
+- **Manage Account (`SelyeUserButton`):** adicionada aba **`Progresso`** (`AccountProgressPanel`); aba **`Habitos`** ganhou toggle **"Mostrar lista de habitos na tela Hoje"** (padrao oculto).
+- **`Eu` (`/perfil`):** estilo **perfil do Facebook** (capa, avatar, stats, compositor, parcerias, timeline da comunidade, `Publicacoes | Jogos | Parcerias`; Partida e Baba compartilhaveis).
+- **`Turma` (`/turma`):** lista estilo **WhatsApp** abrindo fios estilo **Slack / X / Threads** (`TurmaThreadRoom` com reacoes e respostas encadeadas).
+- **Git:** commit `50b2b2a` (`29 files changed, +2138 / -615`) enviado para `origin/main` (`4667316..50b2b2a`).
 
 ## Arquivos em Jogo
 - `src/core/areia/{daily-tasks,daily-tasks.test}.ts`
@@ -18,7 +19,11 @@
 - `src/components/navigation/{selye-user-button,mobile-top-bar,navbar}.tsx`, `src/app/perfil/page.tsx`
 
 ## Status de Verificacao
-- Executando `npm test`, `npx tsc --noEmit`, `agy-audit --changed --strict`, `npm run build` e `agy-skeleton`.
+- `agy-run "npm test"` -> **164/164** (40 suites, 0 falhas).
+- `agy-run "npx tsc --noEmit"` -> **exit 0** (0 erros).
+- `agy-audit --changed --strict` -> **`ERRORS=0 | WARNS=0` (`[PASS]`)**.
+- `agy-run "npm run build"` -> **Compiled successfully in 4.7s**.
+- `agy-skeleton` -> `.agents/CODE_SKELETON.md` atualizado (282 arquivos).
 
 ## Proximo Passo Atomico
-- Testar manualmente em localhost as 4 abas e o Manage Account após build verde.
+- Testar v4.4 em localhost/mobile e alinhar no `/grill-me`: incluir `follows` no feed de `Eu` + podar orfaos (`notification-bell.tsx`, `turma-feed-tab.tsx`, `turma-resenha-tab.tsx`) + ativar cron push diario.

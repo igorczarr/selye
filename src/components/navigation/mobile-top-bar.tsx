@@ -21,6 +21,7 @@ import {
   Dumbbell,
   Play,
   MessageSquarePlus,
+  Activity,
 } from "lucide-react";
 
 const CAPSULE_ITEMS = [
@@ -232,6 +233,28 @@ export function MobileTopBar({
             </button>
           </div>
 
+          <button
+            type="button"
+            onClick={() => {
+              setQuickOpen(false);
+              window.dispatchEvent(new CustomEvent("selye:open-quick-activity"));
+            }}
+            className="relative w-full min-h-[54px] px-4 py-3 rounded-2xl border border-line bg-foreground/[0.025] active:bg-foreground/[0.06] flex items-center gap-3 text-left transition-colors overflow-hidden cursor-pointer"
+          >
+            <span className="selye-rail bg-mineral" aria-hidden="true" />
+            <span className="w-10 h-10 rounded-xl bg-foreground/8 text-foreground flex items-center justify-center shrink-0">
+              <Activity size={18} />
+            </span>
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-foreground leading-tight">
+                Registrar treino
+              </p>
+              <p className="text-xs text-muted mt-0.5 truncate">
+                Areia, corrida, ciclismo, força e saúde
+              </p>
+            </div>
+          </button>
+
           <Link
             href="/perfil?aba=jogos&novo=1"
             onClick={() => setQuickOpen(false)}
@@ -266,25 +289,6 @@ export function MobileTopBar({
               </p>
               <p className="text-xs text-muted mt-0.5 truncate">
                 Compartilhe resultado, parceria ou foto
-              </p>
-            </div>
-          </Link>
-
-          <Link
-            href="/turma"
-            onClick={() => setQuickOpen(false)}
-            className="relative w-full min-h-[54px] px-4 py-3 rounded-2xl border border-line bg-foreground/[0.025] active:bg-foreground/[0.06] flex items-center gap-3 text-left transition-colors overflow-hidden"
-          >
-            <span className="selye-rail bg-mineral" aria-hidden="true" />
-            <span className="w-10 h-10 rounded-xl bg-foreground/8 text-foreground flex items-center justify-center shrink-0">
-              <Users size={18} />
-            </span>
-            <div className="min-w-0">
-              <p className="text-sm font-semibold text-foreground leading-tight">
-                Abrir Turma
-              </p>
-              <p className="text-xs text-muted mt-0.5 truncate">
-                Conversas, fios do CT e dupla
               </p>
             </div>
           </Link>

@@ -2,11 +2,20 @@ import { NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
-import { isWebPushConfigured, sendPushToUser } from "@/lib/web-push";
+import { isWebPushConfigured } from "@/lib/web-push";
+import { dispatchDailyAutoPushForUser } from "@/actions/areia-daily-digest-helper";
 
 export async function GET() {
   try {
-    const pushSummary = { users: 0, sent: 0, skippedQuietHours: 0, failed: 0 };
+    const pushSummary = {
+      users: 0,
+      evaluated: 0,
+      sent: 0,
+      skippedAlreadySent: 0,
+      skippedQuietHours: 0,
+      noTrigger: 0,
+      failed: 0,
+    };
 
     if (isWebPushConfigured()) {
       const activeSubs = await db
@@ -15,21 +24,15 @@ export async function GET() {
         .where(eq(schema.pushSubscriptions.enabled, true));
 
       const uniqueUserIds = Array.from(new Set(activeSubs.map((s) => s.userId)));
-      const payload = {
-        title: "Selye · Pronto pro game?",
-        body: "Bora soltar esse corpo hoje? 15 min e você já tá ligado.",
-        url: "/",
-        tag: "selye-daily-auto",
-      };
-
       for (const userId of uniqueUserIds) {
-        const res = await sendPushToUser(userId, payload, {
-          bypassQuietHours: false,
-        });
         pushSummary.users += 1;
+        pushSummary.evaluated += 1;
+        const res = await dispatchDailyAutoPushForUser(userId);
         pushSummary.sent += res.sent;
         pushSummary.skippedQuietHours += res.skippedQuietHours;
         pushSummary.failed += res.failed;
+        if (res.status === "skipped_already_sent") pushSummary.skippedAlreadySent += 1;
+        if (res.status === "no_trigger") pushSummary.noTrigger += 1;
       }
     }
 
