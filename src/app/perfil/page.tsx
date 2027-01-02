@@ -11,9 +11,7 @@ async function EuLoader({
   searchParams: Promise<{ aba?: string; novo?: string }>;
 }) {
   const resolved = await searchParams;
-  const rawTab = resolved.aba;
-  const initialTab: "salto" | "jogos" | "ajustes" =
-    rawTab === "jogos" || rawTab === "ajustes" ? rawTab : "salto";
+  const initialTab: "progresso" | "jogos" = resolved.aba === "jogos" ? "jogos" : "progresso";
   const snapshot = await getAreiaEuSnapshot();
   return (
     <AreiaEuView

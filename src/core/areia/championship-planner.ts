@@ -1,7 +1,9 @@
 import type {
   ChampionshipPhaseCode,
   ChampionshipPriority,
+  PlanFocusCode,
   SandSportCode,
+  SessionDurationOption,
 } from "./types";
 import { COACH_REVIEW_DISCLAIMER } from "./daily-prescription";
 
@@ -38,6 +40,9 @@ export interface AreiaWeekDayPlan {
   slotLabelPt: string;
   durationMinutes: number;
   kind: "ct" | "fisico" | "ativacao" | "descanso";
+  linkedRoutineId: string | null;
+  linkedRoutineTitle: string | null;
+  customLabel: string | null;
 }
 
 const WEEK_ORDER_MONDAY_FIRST = [
@@ -78,7 +83,7 @@ export function resolveChampionshipPhase(
       windowLabelPt: "Hoje",
       focusPt: "Aquecimento leve e foco na quadra",
       volumeReductionPercent: 80,
-      summaryPt: "Nada de inventar carga hoje. Ative rápido e vá voar na areia.",
+      summaryPt: "Nada de inventar carga hoje. Ative rápido e vá voar na quadra.",
     };
   }
   if (daysUntilChampionship <= 2) {
@@ -112,7 +117,7 @@ export function resolveChampionshipPhase(
       windowLabelPt: "3 a 7 semanas antes",
       focusPt: "Pliometria e velocidade",
       volumeReductionPercent: 10,
-      summaryPt: "Menos repetição lenta, mais explosão e salto para transferir pra areia.",
+      summaryPt: "Menos repetição lenta, mais explosão e salto para transferir pro jogo.",
     };
   }
   return {
@@ -194,47 +199,67 @@ export function buildAreiaWeekSchedule(input: {
   ctDays: number[];
   physicalDaysTarget: number;
   explicitPhysicalDays?: number[];
+  focus?: PlanFocusCode;
+  sessionDurationMin?: SessionDurationOption;
+  dayRoutineMap?: Record<string, string>;
+  dayCustomLabels?: Record<string, string>;
+  routineTitleById?: Record<string, string>;
 }): AreiaWeekDayPlan[] {
   const ctSet = new Set(input.ctDays);
   const physicalList =
     input.explicitPhysicalDays && input.explicitPhysicalDays.length > 0
-      ? input.explicitPhysicalDays.slice(0, 4)
+      ? input.explicitPhysicalDays
       : pickPhysicalDays(input.ctDays, input.physicalDaysTarget);
   const physSet = new Set(physicalList);
 
-  const physLabel =
-    input.phase.code === "base"
-      ? "Força e salto"
-      : input.phase.code === "potencia"
-        ? "Potência"
-        : input.phase.code === "afinar"
-          ? "Afinar rápido"
-          : "Ativação leve";
+  const defaultPhysLabel =
+    input.focus === "salto_explosao"
+      ? "Salto e explosão"
+      : input.focus === "forca_prevencao"
+        ? "Força e base"
+        : input.focus === "resistencia_torneio"
+          ? "Resistência"
+          : input.phase.code === "base"
+            ? "Força e salto"
+            : input.phase.code === "potencia"
+              ? "Potência"
+              : input.phase.code === "afinar"
+                ? "Afinar rápido"
+                : "Ativação leve";
 
-  const physDuration =
-    input.phase.code === "vespera" || input.phase.code === "campeonato"
+  const baseDuration =
+    input.sessionDurationMin ??
+    (input.phase.code === "vespera" || input.phase.code === "campeonato"
       ? 15
       : input.phase.code === "afinar"
         ? 20
         : input.sandSport === "beach_volleyball"
           ? 35
-          : 30;
+          : 30);
 
   return WEEK_ORDER_MONDAY_FIRST.map(({ jsDay, label }) => {
+    const key = String(jsDay);
     const isCtDay = ctSet.has(jsDay);
     const nextDayIsCt = ctSet.has((jsDay + 1) % 7);
     const isPhysicalDay = physSet.has(jsDay);
+    const linkedRoutineId = input.dayRoutineMap?.[key] ?? null;
+    const linkedRoutineTitle = linkedRoutineId ? input.routineTitleById?.[linkedRoutineId] ?? null : null;
+    const customLabel = input.dayCustomLabels?.[key]?.trim() || null;
 
     if (isPhysicalDay) {
-      const compactBeforeCt = nextDayIsCt && !isCtDay;
+      const compactBeforeCt = nextDayIsCt && !isCtDay && !customLabel && !linkedRoutineTitle && !input.sessionDurationMin;
+      const slotLabelPt = customLabel ?? linkedRoutineTitle ?? (compactBeforeCt ? "Ombro e core" : defaultPhysLabel);
       return {
         jsDay,
         shortLabelPt: label,
         isCtDay,
         isPhysicalDay: true,
-        slotLabelPt: compactBeforeCt ? "Ombro e core" : physLabel,
-        durationMinutes: compactBeforeCt ? 20 : physDuration,
+        slotLabelPt,
+        durationMinutes: compactBeforeCt ? 20 : baseDuration,
         kind: input.phase.code === "vespera" ? "ativacao" : "fisico",
+        linkedRoutineId,
+        linkedRoutineTitle,
+        customLabel,
       };
     }
 
@@ -244,9 +269,12 @@ export function buildAreiaWeekSchedule(input: {
         shortLabelPt: label,
         isCtDay: true,
         isPhysicalDay: false,
-        slotLabelPt: "Quadra / CT",
+        slotLabelPt: customLabel ?? "Quadra / CT",
         durationMinutes: 60,
         kind: "ct",
+        linkedRoutineId,
+        linkedRoutineTitle,
+        customLabel,
       };
     }
 
@@ -255,9 +283,12 @@ export function buildAreiaWeekSchedule(input: {
       shortLabelPt: label,
       isCtDay: false,
       isPhysicalDay: false,
-      slotLabelPt: "Recuperar",
+      slotLabelPt: customLabel ?? "Recuperar",
       durationMinutes: 0,
       kind: "descanso",
+      linkedRoutineId,
+      linkedRoutineTitle,
+      customLabel,
     };
   });
 }

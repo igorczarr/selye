@@ -8,6 +8,8 @@ import { db } from "@/db";
 import * as schema from "@/db/schema";
 import { getOrCreateDemoUser } from "./workout";
 import { getPartnerDuplaSummaryForUser, joinByInviteCode } from "./areia-dupla";
+import { getAnnualConsistencyForUser, syncUserStreakFromActivity } from "./areia-streak";
+import { loadRoutineQuickOptions, syncRoutineTemplateDayOfWeek } from "./areia-routines-helper";
 import { getLocalJsDay, getLocalTodayDateStr } from "@/lib/date";
 import {
   buildAreiaWeekSchedule,
@@ -16,16 +18,15 @@ import {
 } from "@/core/areia/championship-planner";
 import type { AreiaChampionshipDto, AreiaHomeAndPlanSnapshot } from "./areia-types";
 import {
-  EMPTY_PAIN_MAP,
   parseAreiaCheckinNotes,
   parseAreiaGoalMetadata,
-  serializeAreiaCheckinNotes,
   serializeAreiaGoalMetadata,
-  type AreiaCheckinPayload,
-  type AreiaPainMap,
+  type AreiaGoalMetadata,
+  type AthleteLevelCode,
   type ChampionshipPriority,
-  type PainImpact,
+  type PlanFocusCode,
   type SandSportCode,
+  type SessionDurationOption,
 } from "@/core/areia/types";
 
 function addDaysLocal(dateStr: string, days: number): string {
@@ -40,47 +41,57 @@ export async function getAreiaHomeAndPlanSnapshot(): Promise<AreiaHomeAndPlanSna
   const todayStr = getLocalTodayDateStr();
   const todayJsDay = getLocalJsDay();
 
-  const [profileRows, goalRows, checkinRows, sessionRows, dupla] = await Promise.all([
-    db
-      .select({ onboardingCompletedAt: schema.profiles.onboardingCompletedAt })
-      .from(schema.profiles)
-      .where(eq(schema.profiles.userId, user.id))
-      .limit(1),
-    db
-      .select()
-      .from(schema.planningGoals)
-      .where(and(eq(schema.planningGoals.userId, user.id), eq(schema.planningGoals.status, "active")))
-      .orderBy(desc(schema.planningGoals.updatedAt))
-      .limit(3),
-    db
-      .select({ notes: schema.bodyMetrics.notes, recordedAt: schema.bodyMetrics.recordedAt })
-      .from(schema.bodyMetrics)
-      .where(and(eq(schema.bodyMetrics.userId, user.id), eq(schema.bodyMetrics.metricType, "areia_checkin")))
-      .orderBy(desc(schema.bodyMetrics.recordedAt))
-      .limit(5),
-    db
-      .select({
-        startedAt: schema.workoutSessions.startedAt,
-        finishedAt: schema.workoutSessions.finishedAt,
-      })
-      .from(schema.workoutSessions)
-      .where(and(eq(schema.workoutSessions.userId, user.id), eq(schema.workoutSessions.status, "completed")))
-      .orderBy(desc(schema.workoutSessions.finishedAt))
-      .limit(5),
-    getPartnerDuplaSummaryForUser(user.id),
-  ]);
+  const [profileRows, goalRows, checkinRows, sessionRows, dailyCheckinKeysRows, dupla, consistency, userRoutines] =
+    await Promise.all([
+      db.select({ onboardingCompletedAt: schema.profiles.onboardingCompletedAt }).from(schema.profiles)
+        .where(eq(schema.profiles.userId, user.id)).limit(1),
+      db.select().from(schema.planningGoals)
+        .where(and(eq(schema.planningGoals.userId, user.id), eq(schema.planningGoals.status, "active")))
+        .orderBy(desc(schema.planningGoals.updatedAt)).limit(3),
+      db.select({ notes: schema.bodyMetrics.notes }).from(schema.bodyMetrics)
+        .where(and(eq(schema.bodyMetrics.userId, user.id), eq(schema.bodyMetrics.metricType, "areia_checkin")))
+        .orderBy(desc(schema.bodyMetrics.recordedAt)).limit(5),
+      db.select({ startedAt: schema.workoutSessions.startedAt, finishedAt: schema.workoutSessions.finishedAt })
+        .from(schema.workoutSessions)
+        .where(and(eq(schema.workoutSessions.userId, user.id), eq(schema.workoutSessions.status, "completed")))
+        .orderBy(desc(schema.workoutSessions.finishedAt)).limit(5),
+      db.select({ commitmentKey: schema.planDailyCheckins.commitmentKey, completed: schema.planDailyCheckins.completed })
+        .from(schema.planDailyCheckins)
+        .where(and(eq(schema.planDailyCheckins.userId, user.id), eq(schema.planDailyCheckins.localDate, todayStr))),
+      getPartnerDuplaSummaryForUser(user.id),
+      getAnnualConsistencyForUser(user.id, todayStr),
+      loadRoutineQuickOptions(user.id),
+    ]);
 
-  const activeRow =
-    goalRows.find((g) => parseAreiaGoalMetadata(g.notes) !== null) ?? goalRows[0] ?? null;
+  const activeRow = goalRows.find((g) => parseAreiaGoalMetadata(g.notes) !== null) ?? goalRows[0] ?? null;
   const meta = parseAreiaGoalMetadata(activeRow?.notes);
-
-  const sandSport: SandSportCode = meta?.sandSport ?? "beach_volleyball";
+  const sandSports: SandSportCode[] = meta?.sandSports && meta.sandSports.length > 0 ? meta.sandSports : [meta?.sandSport ?? "beach_volleyball"];
+  const sandSport: SandSportCode = sandSports[0];
   const priority: ChampionshipPriority = meta?.priority ?? "principal";
   const ctDays = meta?.ctDays ?? [2, 4];
   const physicalDays = meta?.physicalDays ?? activeRow?.preferredWorkoutDays ?? [1, 3];
-  const targetDate = activeRow?.targetDate
-    ? String(activeRow.targetDate).slice(0, 10)
-    : addDaysLocal(todayStr, 42);
+  const targetDate = activeRow?.targetDate ? String(activeRow.targetDate).slice(0, 10) : addDaysLocal(todayStr, 42);
+  const athleteLevel: AthleteLevelCode = meta?.athleteLevel ?? "intermediario";
+  const focus: PlanFocusCode = meta?.focus ?? "equilibrado";
+  const sessionDurationMin: SessionDurationOption = meta?.sessionDurationMin ?? 30;
+  const dayCustomLabels = meta?.dayCustomLabels ?? {};
+  const validRoutineIds = new Set(userRoutines.map((r) => r.id));
+  const effectiveDayRoutineMap: Record<string, string> = {};
+  for (const r of userRoutines) {
+    if (r.dayOfWeek !== null && r.dayOfWeek >= 0 && r.dayOfWeek <= 6) {
+      effectiveDayRoutineMap[String(r.dayOfWeek)] = r.id;
+    }
+  }
+  for (const [k, rid] of Object.entries(meta?.dayRoutineMap ?? {})) {
+    if (validRoutineIds.has(rid)) effectiveDayRoutineMap[k] = rid;
+  }
+  const effectivePhysicalDays = Array.from(
+    new Set([
+      ...physicalDays,
+      ...Object.keys(effectiveDayRoutineMap).map(Number).filter((d) => Number.isInteger(d) && d >= 0 && d <= 6),
+    ])
+  ).sort((a, b) => a - b);
+  const routineTitleById = Object.fromEntries(userRoutines.map((r) => [r.id, r.title]));
 
   const championship: AreiaChampionshipDto | null = activeRow
     ? {
@@ -89,47 +100,55 @@ export async function getAreiaHomeAndPlanSnapshot(): Promise<AreiaHomeAndPlanSna
         targetDate,
         priority,
         sandSport,
+        sandSports,
         ctDays,
-        physicalDays,
+        physicalDays: effectivePhysicalDays,
+        athleteLevel,
+        focus,
+        sessionDurationMin,
+        targetJumpCm: meta?.targetJumpCm ?? null,
+        customNotes: meta?.customNotes ?? null,
+        dayRoutineMap: effectiveDayRoutineMap,
+        dayCustomLabels,
       }
     : null;
 
-  const todayCheckin =
-    checkinRows
-      .map((r) => parseAreiaCheckinNotes(r.notes))
-      .find((p) => p && p.localDate === todayStr) ?? null;
-
+  const todayCheckin = checkinRows.map((r) => parseAreiaCheckinNotes(r.notes)).find((p) => p && p.localDate === todayStr) ?? null;
   const roadmap = buildBackwardChampionshipRoadmap(todayStr, targetDate, priority);
   const weekSchedule = buildAreiaWeekSchedule({
     sandSport,
     phase: roadmap.currentPhase,
     ctDays,
-    physicalDaysTarget: Math.max(1, Math.min(4, physicalDays.length || 2)),
-    explicitPhysicalDays: physicalDays,
+    physicalDaysTarget: Math.max(1, Math.min(4, effectivePhysicalDays.length || 2)),
+    explicitPhysicalDays: effectivePhysicalDays,
+    focus,
+    sessionDurationMin,
+    dayRoutineMap: effectiveDayRoutineMap,
+    dayCustomLabels,
+    routineTitleById,
   });
 
+  const todaySlot = weekSchedule.find((d) => d.jsDay === todayJsDay);
+  const todayRoutine = todaySlot?.linkedRoutineId
+    ? userRoutines.find((r) => r.id === todaySlot.linkedRoutineId) ?? null
+    : null;
   const todayPrescription = buildTodaySandPrescription({
     sandSport,
     phase: roadmap.currentPhase,
     todayJsDay,
     ctDays,
-    physicalDays,
+    physicalDays: effectivePhysicalDays,
+    athleteLevel,
+    focus,
+    sessionDurationMin,
+    linkedRoutineTitle: todayRoutine?.title ?? null,
+    linkedRoutineExercises: todayRoutine?.exercises ?? [],
     checkin: todayCheckin
-      ? {
-          sleep: todayCheckin.sleep,
-          body: todayCheckin.body,
-          painMap: todayCheckin.painMap,
-          painImpact: todayCheckin.painImpact,
-        }
+      ? { sleep: todayCheckin.sleep, energy: todayCheckin.energy, body: todayCheckin.body, focus: todayCheckin.focus, painMap: todayCheckin.painMap, painImpact: todayCheckin.painImpact }
       : null,
   });
 
-  const trainedToday = sessionRows.some((s) => {
-    const dt = s.finishedAt
-      ? getLocalTodayDateStr(new Date(s.finishedAt))
-      : getLocalTodayDateStr(new Date(s.startedAt));
-    return dt === todayStr;
-  });
+  const trainedToday = sessionRows.some((s) => getLocalTodayDateStr(new Date(s.finishedAt ?? s.startedAt)) === todayStr);
 
   return {
     userName: user.name,
@@ -137,199 +156,182 @@ export async function getAreiaHomeAndPlanSnapshot(): Promise<AreiaHomeAndPlanSna
     todayStr,
     todayJsDay,
     sandSport,
+    sandSports,
     championship,
     roadmap,
     weekSchedule,
     todayPrescription,
+    todayLinkedRoutineId: todayRoutine?.id ?? null,
+    todayCompletedExerciseKeys: dailyCheckinKeysRows.filter((r) => r.completed).map((r) => r.commitmentKey),
     todayCheckin,
     trainedToday,
     dupla,
+    consistency,
+    userRoutines,
   };
 }
 
 export async function saveAreiaChampionship(input: {
   sandSport: SandSportCode;
+  sandSports?: SandSportCode[];
   eventTitle: string;
   targetDate: string;
   priority: ChampionshipPriority;
   ctDays: number[];
   physicalDays: number[];
+  athleteLevel?: AthleteLevelCode;
+  focus?: PlanFocusCode;
+  sessionDurationMin?: SessionDurationOption;
+  targetJumpCm?: number | null;
+  customNotes?: string | null;
+  dayRoutineMap?: Record<string, string>;
+  dayCustomLabels?: Record<string, string>;
   inviteCode?: string;
   markOnboardingComplete?: boolean;
 }) {
   const user = await getOrCreateDemoUser();
   const todayStr = getLocalTodayDateStr();
-  const cleanTitle = input.eventTitle.trim() || "Próximo campeonato";
-  const targetDate = /^\d{4}-\d{2}-\d{2}$/.test(input.targetDate)
-    ? input.targetDate
-    : addDaysLocal(todayStr, 42);
+  const [prevGoal] = await db.select({ notes: schema.planningGoals.notes }).from(schema.planningGoals)
+    .where(and(eq(schema.planningGoals.userId, user.id), eq(schema.planningGoals.status, "active")))
+    .orderBy(desc(schema.planningGoals.updatedAt)).limit(1);
+  const prevMeta = parseAreiaGoalMetadata(prevGoal?.notes);
 
-  await db
-    .update(schema.planningGoals)
-    .set({ status: "archived", updatedAt: new Date() })
+  await db.update(schema.planningGoals).set({ status: "archived", updatedAt: new Date() })
     .where(and(eq(schema.planningGoals.userId, user.id), eq(schema.planningGoals.status, "active")));
 
-  const meta = serializeAreiaGoalMetadata({
+  const sportsList = input.sandSports && input.sandSports.length > 0 ? Array.from(new Set(input.sandSports)) : [input.sandSport];
+  const metaObj: AreiaGoalMetadata = {
     schema: "areia_v1",
-    sandSport: input.sandSport,
+    sandSport: sportsList[0],
+    sandSports: sportsList,
     priority: input.priority,
     ctDays: input.ctDays,
     physicalDays: input.physicalDays,
-  });
+    athleteLevel: input.athleteLevel ?? prevMeta?.athleteLevel ?? "intermediario",
+    focus: input.focus ?? prevMeta?.focus ?? "equilibrado",
+    sessionDurationMin: input.sessionDurationMin ?? prevMeta?.sessionDurationMin ?? 30,
+    targetJumpCm: input.targetJumpCm !== undefined ? input.targetJumpCm : (prevMeta?.targetJumpCm ?? null),
+    customNotes: input.customNotes !== undefined ? (input.customNotes?.trim() || undefined) : prevMeta?.customNotes,
+    dayRoutineMap: input.dayRoutineMap ?? prevMeta?.dayRoutineMap,
+    dayCustomLabels: input.dayCustomLabels ?? prevMeta?.dayCustomLabels,
+  };
 
-  const [created] = await db
-    .insert(schema.planningGoals)
-    .values({
-      userId: user.id,
-      modalityCode: "beach_volleyball",
-      mode: "competition",
-      eventTitle: cleanTitle,
-      modalityLabel: input.sandSport === "footvolley" ? "Futevôlei" : "Vôlei de Praia",
-      startDate: todayStr,
-      targetDate,
-      initialEa: 1600,
-      targetEa: 1800,
-      projectedPeakEa: 1800,
-      targetDaysPerWeek: Math.max(1, Math.min(7, input.ctDays.length + input.physicalDays.length)),
-      preferredWorkoutDays: input.physicalDays,
-      status: "active",
-      notes: meta,
-    })
-    .returning();
+  const [created] = await db.insert(schema.planningGoals).values({
+    userId: user.id,
+    modalityCode: "beach_volleyball",
+    mode: "competition",
+    eventTitle: input.eventTitle.trim() || "Próximo campeonato",
+    modalityLabel: sportsList.length === 2 ? "Futevôlei & Vôlei de Praia" : sportsList[0] === "footvolley" ? "Futevôlei" : "Vôlei de Praia",
+    startDate: todayStr,
+    targetDate: /^\d{4}-\d{2}-\d{2}$/.test(input.targetDate) ? input.targetDate : addDaysLocal(todayStr, 42),
+    initialEa: 1600,
+    targetEa: 1800,
+    projectedPeakEa: 1800,
+    targetDaysPerWeek: Math.max(1, Math.min(7, input.ctDays.length + input.physicalDays.length)),
+    preferredWorkoutDays: input.physicalDays,
+    status: "active",
+    notes: serializeAreiaGoalMetadata(metaObj),
+  }).returning();
 
   if (input.markOnboardingComplete) {
-    const [existingProfile] = await db
-      .select({ id: schema.profiles.id })
-      .from(schema.profiles)
-      .where(eq(schema.profiles.userId, user.id))
-      .limit(1);
-
+    const [existingProfile] = await db.select({ id: schema.profiles.id }).from(schema.profiles)
+      .where(eq(schema.profiles.userId, user.id)).limit(1);
     if (existingProfile) {
-      await db
-        .update(schema.profiles)
-        .set({ onboardingCompletedAt: new Date(), updatedAt: new Date() })
+      await db.update(schema.profiles).set({ onboardingCompletedAt: new Date(), updatedAt: new Date() })
         .where(eq(schema.profiles.userId, user.id));
     } else {
-      await db.insert(schema.profiles).values({
-        userId: user.id,
-        onboardingCompletedAt: new Date(),
-      });
+      await db.insert(schema.profiles).values({ userId: user.id, onboardingCompletedAt: new Date() });
     }
   }
 
-  let inviteResult: { ok: boolean; error?: string } | null = null;
-  if (input.inviteCode?.trim()) {
-    inviteResult = await joinByInviteCode(input.inviteCode.trim());
-  }
-
+  const inviteResult = input.inviteCode?.trim() ? await joinByInviteCode(input.inviteCode.trim()) : null;
   revalidatePath("/");
   revalidatePath("/plano");
   revalidatePath("/perfil");
   return { ok: true as const, goalId: created.id, inviteResult };
 }
 
-export async function submitAreiaCheckin(input: {
-  sleep: 1 | 2 | 3;
-  body: 1 | 2 | 3;
-  painMap: AreiaPainMap;
-  painImpact: PainImpact;
+export async function updateAreiaDayCustomization(input: {
+  jsDay: number;
+  slotKind: "ct" | "fisico" | "ct_fisico" | "descanso";
+  routineId?: string | null;
+  customLabel?: string | null;
 }) {
   const user = await getOrCreateDemoUser();
-  const todayStr = getLocalTodayDateStr();
-  const safePain: AreiaPainMap = { ...EMPTY_PAIN_MAP, ...input.painMap };
-  const hasPain =
-    safePain.ombro > 0 ||
-    safePain.lombar > 0 ||
-    safePain.quadril_coxa > 0 ||
-    safePain.joelho > 0;
-  const adjustedWorkout = hasPain || input.painImpact === "affected_training" || input.painImpact === "stopped";
-  const score = Math.round(((input.sleep + input.body) / 6) * 100 - (hasPain ? 18 : 0));
+  const [activeGoal] = await db.select().from(schema.planningGoals)
+    .where(and(eq(schema.planningGoals.userId, user.id), eq(schema.planningGoals.status, "active")))
+    .orderBy(desc(schema.planningGoals.updatedAt)).limit(1);
+  const prev = parseAreiaGoalMetadata(activeGoal?.notes);
+  const ctSet = new Set(prev?.ctDays ?? [2, 4]);
+  const physSet = new Set(prev?.physicalDays ?? [1, 3]);
+  const dayKey = String(input.jsDay);
 
-  const payload: AreiaCheckinPayload = {
-    schema: "areia_checkin_v1",
-    localDate: todayStr,
-    sleep: input.sleep,
-    body: input.body,
-    painMap: safePain,
-    painImpact: hasPain ? (input.painImpact === "none" ? "discomfort" : input.painImpact) : "none",
-    adjustedWorkout,
-  };
+  if (input.slotKind === "ct") { ctSet.add(input.jsDay); physSet.delete(input.jsDay); }
+  else if (input.slotKind === "fisico") { physSet.add(input.jsDay); ctSet.delete(input.jsDay); }
+  else if (input.slotKind === "ct_fisico") { ctSet.add(input.jsDay); physSet.add(input.jsDay); }
+  else { ctSet.delete(input.jsDay); physSet.delete(input.jsDay); }
 
-  const recent = await db
-    .select({ id: schema.bodyMetrics.id, notes: schema.bodyMetrics.notes })
-    .from(schema.bodyMetrics)
-    .where(and(eq(schema.bodyMetrics.userId, user.id), eq(schema.bodyMetrics.metricType, "areia_checkin")))
-    .orderBy(desc(schema.bodyMetrics.recordedAt))
-    .limit(5);
+  const dayRoutineMap = { ...(prev?.dayRoutineMap ?? {}) };
+  if (input.routineId) dayRoutineMap[dayKey] = input.routineId;
+  else delete dayRoutineMap[dayKey];
+  const dayCustomLabels = { ...(prev?.dayCustomLabels ?? {}) };
+  if (input.customLabel?.trim()) dayCustomLabels[dayKey] = input.customLabel.trim().slice(0, 48);
+  else delete dayCustomLabels[dayKey];
 
-  const existingToday = recent.find((r) => parseAreiaCheckinNotes(r.notes)?.localDate === todayStr);
-  if (existingToday) {
-    await db
-      .update(schema.bodyMetrics)
-      .set({
-        valueNumeric: Math.max(20, Math.min(100, score)),
-        notes: serializeAreiaCheckinNotes(payload),
-        recordedAt: new Date(),
-      })
-      .where(eq(schema.bodyMetrics.id, existingToday.id));
-  } else {
-    await db.insert(schema.bodyMetrics).values({
-      userId: user.id,
-      metricType: "areia_checkin",
-      valueNumeric: Math.max(20, Math.min(100, score)),
-      unit: "pts",
-      visibility: "private",
-      source: "manual",
-      notes: serializeAreiaCheckinNotes(payload),
-    });
+  const nextMeta = serializeAreiaGoalMetadata({
+    schema: "areia_v1",
+    sandSport: prev?.sandSport ?? "beach_volleyball",
+    sandSports: prev?.sandSports,
+    priority: prev?.priority ?? "principal",
+    ctDays: Array.from(ctSet).sort((a, b) => a - b),
+    physicalDays: Array.from(physSet).sort((a, b) => a - b),
+    athleteLevel: prev?.athleteLevel ?? "intermediario",
+    focus: prev?.focus ?? "equilibrado",
+    sessionDurationMin: prev?.sessionDurationMin ?? 30,
+    targetJumpCm: prev?.targetJumpCm ?? null,
+    customNotes: prev?.customNotes,
+    dayRoutineMap,
+    dayCustomLabels,
+  });
+
+  if (activeGoal) {
+    await db.update(schema.planningGoals).set({
+      notes: nextMeta, preferredWorkoutDays: Array.from(physSet).sort((a, b) => a - b), updatedAt: new Date(),
+    }).where(eq(schema.planningGoals.id, activeGoal.id));
   }
-
-  revalidatePath("/");
+  await syncRoutineTemplateDayOfWeek({
+    userId: user.id,
+    jsDay: input.jsDay,
+    routineId: input.routineId ?? null,
+    previousRoutineId: prev?.dayRoutineMap?.[dayKey] ?? null,
+  });
   revalidatePath("/plano");
-  revalidatePath("/perfil");
-  return { ok: true as const, checkin: payload };
+  revalidatePath("/treinos");
+  revalidatePath("/");
+  return { ok: true as const };
 }
 
 export async function completeAreiaTodayWorkout(input: {
-  title: string;
-  durationMinutes: number;
-  rpe: number;
-  adjustedByPain?: boolean;
+  title: string; durationMinutes: number; rpe: number; adjustedByPain?: boolean;
 }) {
   const user = await getOrCreateDemoUser();
   const todayStr = getLocalTodayDateStr();
   const now = new Date();
-  const startedAt = new Date(now.getTime() - Math.max(5, Math.min(180, input.durationMinutes)) * 60_000);
-
-  const [session] = await db
-    .insert(schema.workoutSessions)
-    .values({
-      userId: user.id,
-      title: input.title.trim() || "Treino de areia",
-      modalityCode: "beach_volleyball",
-      activityClass: "complementary",
-      // Flag neutra para a dupla — nunca grava região de dor na sessão
-      sessionArchetypeCode: input.adjustedByPain ? "sand_adjusted" : "sand_physical",
-      status: "completed",
-      startedAt,
-      finishedAt: now,
-      rpeSession: Math.max(1, Math.min(10, input.rpe)),
-      clientSessionId: `areia-${randomUUID()}`,
-    })
-    .returning();
-
+  const dur = Math.max(5, Math.min(180, Math.round(input.durationMinutes)));
+  const [session] = await db.insert(schema.workoutSessions).values({
+    userId: user.id, title: input.title.trim() || "Treino de areia", modalityCode: "beach_volleyball",
+    activityClass: "complementary", sessionArchetypeCode: input.adjustedByPain ? "sand_adjusted" : "sand_physical",
+    status: "completed", startedAt: new Date(now.getTime() - dur * 60_000), finishedAt: now,
+    rpeSession: Math.max(1, Math.min(10, input.rpe)), clientSessionId: `areia-${randomUUID()}`,
+  }).returning();
   await db.insert(schema.activityEvents).values({
-    userId: user.id,
-    sessionId: session.id,
-    source: "app_workout",
-    localDate: todayStr,
-    durationMinutes: Math.max(5, Math.min(180, Math.round(input.durationMinutes))),
-    activityClass: "complementary",
-    countsForStreak: true,
+    userId: user.id, sessionId: session.id, source: "app_workout", localDate: todayStr,
+    durationMinutes: dur, activityClass: "complementary", countsForStreak: true,
   });
-
+  await syncUserStreakFromActivity(user.id, todayStr);
   revalidatePath("/");
   revalidatePath("/plano");
   revalidatePath("/turma");
+  revalidatePath("/perfil");
   return { ok: true as const, sessionId: session.id };
 }

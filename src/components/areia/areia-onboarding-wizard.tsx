@@ -46,7 +46,7 @@ export function AreiaOnboardingWizard({
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
   const [isPending, startTransition] = useTransition();
 
-  const [sandSport, setSandSport] = useState<SandSportCode>(initialSandSport);
+  const [sandSports, setSandSports] = useState<SandSportCode[]>([initialSandSport]);
   const [eventTitle, setEventTitle] = useState("Próximo campeonato");
   const [targetDate, setTargetDate] = useState(() => defaultDatePlusDays(42));
   const [priority, setPriority] = useState<ChampionshipPriority>("principal");
@@ -92,11 +92,21 @@ export function AreiaOnboardingWizard({
     setTimeout(() => setCopied(false), 2000);
   };
 
+  const toggleSandSport = (code: SandSportCode) => {
+    setSandSports((prev) => {
+      if (prev.includes(code)) {
+        return prev.length === 1 ? prev : prev.filter((s) => s !== code);
+      }
+      return [...prev, code];
+    });
+  };
+
   const handleFinish = () => {
     setErrorMsg(null);
     startTransition(async () => {
       const res = await saveAreiaChampionship({
-        sandSport,
+        sandSport: sandSports[0],
+        sandSports,
         eventTitle: eventTitle.trim() || "Próximo campeonato",
         targetDate,
         priority,
@@ -135,7 +145,7 @@ export function AreiaOnboardingWizard({
           <div>
             <h1 className="t-h1">Qual é a sua praia?</h1>
             <p className="text-sm text-muted mt-1.5">
-              O Selye monta seu preparo em torno dos jogos na areia.
+              Escolha um esporte ou os dois. Depois fica salvo na sua conta.
             </p>
           </div>
           <div className="grid grid-cols-1 gap-3">
@@ -153,12 +163,12 @@ export function AreiaOnboardingWizard({
                 },
               ] as const
             ).map((opt) => {
-              const active = sandSport === opt.code;
+              const active = sandSports.includes(opt.code);
               return (
                 <button
                   key={opt.code}
                   type="button"
-                  onClick={() => setSandSport(opt.code)}
+                  onClick={() => toggleSandSport(opt.code)}
                   className={`min-h-[76px] p-4 rounded-2xl border text-left transition-all cursor-pointer flex items-center justify-between gap-3 ${
                     active
                       ? "border-lima bg-lima/15 shadow-sm"

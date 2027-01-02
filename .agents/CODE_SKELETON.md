@@ -1,5 +1,5 @@
 # Code Skeleton - selye
-<!-- Arquivos: 252 | Com simbolos: 134 | Gerado localmente (0 tokens) -->
+<!-- Arquivos: 277 | Com simbolos: 146 | Gerado localmente (0 tokens) -->
 Leia faixas exatas `L<ini>-L<fim>` em vez de arquivos inteiros.
 
 - `drizzle/0000_zippy_malcolm_colcord.sql` (520L [!>350L]): TABLE "body_metrics" L1 | TABLE "consent_records" L14 | TABLE "profiles" L25 | TABLE "users" L37 | TABLE "sport_metrics" L50 | TABLE "sports" L61 | TABLE "user_sports" L71 | TABLE "team_groups" L80 | TABLE "team_invitations" L89 | TABLE "team_memberships" L104
@@ -10,10 +10,16 @@ Leia faixas exatas `L<ini>-L<fim>` em vez de arquivos inteiros.
 - `src/actions/achievements.ts` (163L): getAchievementsCatalog L10 | getUserAchievements(userId?: string) L17 | evaluateAndUnlockAchievements(userId: string) L51
 - `src/actions/admin.ts` (154L): getAdminOverview L12 | attachExerciseMedia(exerciseId: string, mediaUrl: string) L55 | autoFetchYouTubeForExercise(exerciseId: string) L81 | syncMuscleGroupExercises(muscle: string) L147
 - `src/actions/areia-dupla.ts` (232L): DuplaSummaryDto L21 | getPartnerDuplaSummaryForUser(userId: string) L31 | createOrGetDuplaInvite L134 | joinByInviteCode(codeRaw: string) L174 | sendPartnerReaction(reaction: CourtReactionCode) L217
-- `src/actions/areia-eu.ts` (312L): getAreiaEuSnapshot L44
-- `src/actions/areia-plan.ts` (335L): getAreiaHomeAndPlanSnapshot L37
+- `src/actions/areia-eu.ts` (287L): getAreiaEuSnapshot L30
+- `src/actions/areia-friends.ts` (196L): FriendAthleteDto L10 | FriendsNetworkSnapshot L19 | toggleFollowAthlete(targetUserId: string) L138
+- `src/actions/areia-notifications.ts` (165L): CleanNotificationItem L14 | CleanNotificationsFeed L25 | getCleanNotificationsFeed L36 | markCleanNotificationRead(notificationId: string) L70 | markAllCleanNotificationsRead L85 | clearReadNotifications L100
+- `src/actions/areia-plan.ts` (337L): getAreiaHomeAndPlanSnapshot L38
+- `src/actions/areia-routines-helper.ts` (152L): loadRoutineQuickOptions(userId: string) L8
+- `src/actions/areia-settings.ts` (250L): AccountSettingsSnapshot L22 | getAccountSettingsSnapshot L33
+- `src/actions/areia-social-types.ts` (71L): SocialGroupDto L1 | SocialCommentDto L12 | SocialFeedPostDto L20 | GroupChatMessageDto L37 | WeeklyRankingEntryDto L46 | ShareableSessionDto L56 | SocialTurmaSnapshot L63
+- `src/actions/areia-social.ts` (316L): createFriendsGroup(input: { name: string; description?: string }) L54 | addTurmaComment(input: { postId: string; text: string }) L105 | sendGroupChatMessage(input: { teamId: string; text: string }) L120 | getSocialFeedAndRankingSnapshot L139
 - `src/actions/areia-turma.ts` (320L): CtMuralPostDto L16 | CtSpaceDto L29 | TurmaSnapshotDto L39 | createCtSpace(input: { name: string; location?: string }) L73 | toggleCourtReaction(postId: string, reaction: CourtReactionCode) L175 | blockTurmaMember(targetUserId: string) L195 | reportTurmaItem(input: { targetType: "post" | "user"; targetI) L209 | getTurmaSnapshot L222
-- `src/actions/areia-types.ts` (75L): AreiaChampionshipDto L14 | AreiaHomeAndPlanSnapshot L24 | JumpEntryDto L39 | MatchEntryDto L47 | PrivatePainHistoryItem L57 | AreiaEuSnapshot L63
+- `src/actions/areia-types.ts` (122L): RoutineExerciseSummary L20 | RoutineQuickOption L29 | AreiaChampionshipDto L39 | AreiaHomeAndPlanSnapshot L57 | JumpEntryDto L77 | MatchEntryDto L85 | PrivatePainHistoryItem L100 | AreiaEuSnapshot L107
 - `src/actions/catalog.ts` (104L): ExerciseDetail L18 | getExerciseDetail(id: string) L38
 - `src/actions/challenges.ts` (393L [!>350L]): ChallengeScoringFormat L11 | CreateChallenge3TapsInput L16 | getChallenges L176 | joinChallenge(challengeId: string) L296 | getChallengeLeaderboard(challengeId: string) L337
 - `src/actions/coach.ts` (145L): getCoachDashboardData L12
@@ -33,15 +39,16 @@ Leia faixas exatas `L<ini>-L<fim>` em vez de arquivos inteiros.
 - `src/actions/workout.ts` (1483L [!>350L]): getOrCreateDemoUser L144 | getDashboardData L221 | finishWorkout(sessionId: string, rpe: number = 8) L976 | cancelWorkout(sessionId: string) L1085 | FreeActivityInput L1105 | logFreeActivity(input: FreeActivityInput) L1120 | submitMorningCheckin(input: MorningCheckinInput) L1284 | toggleRecoveryAttitude(code: RecoveryAttitudeCode) L1371 | toggleRegenerativeWeekShield L1440
 - `src/app/layout.tsx` (96L): RootLayout({ children }: LayoutProps<"/">) L70
 - `src/app/manifest.ts` (41L): manifest L3
-- `src/app/page.tsx` (33L): HomePage L13
+- `src/app/page.tsx` (63L): HomePage L43
 - `src/app/admin/page.tsx` (50L): AdminPage L39
+- `src/app/ajustes/page.tsx` (26L): AjustesPage L13
 - `src/app/analytics/page.tsx` (5L): AnalyticsRedirectPage L3
 - `src/app/api/auth/passkey/route.ts` (51L): GET L8 | DELETE(req: Request) L29
 - `src/app/api/auth/passkey/login/options/route.ts` (56L): POST(req: Request) L18
 - `src/app/api/auth/passkey/login/verify/route.ts` (121L): POST(req: Request) L23
 - `src/app/api/auth/passkey/register/options/route.ts` (90L): POST(req: Request) L23
 - `src/app/api/auth/passkey/register/verify/route.ts` (105L): POST(req: Request) L24
-- `src/app/api/notifications/daily-digest/route.ts` (57L): GET L9 | POST L55
+- `src/app/api/notifications/daily-digest/route.ts` (49L): GET L7 | POST L47
 - `src/app/api/push/subscribe/route.ts` (175L): GET L15 | POST(req: Request) L47 | PATCH(req: Request) L105 | DELETE(req: Request) L150
 - `src/app/api/push/test/route.ts` (38L): POST L7
 - `src/app/calendario/page.tsx` (5L): CalendarioPage L3
@@ -60,8 +67,11 @@ Leia faixas exatas `L<ini>-L<fim>` em vez de arquivos inteiros.
 - `src/app/treinos/page.tsx` (61L): TreinosPage L50
 - `src/app/treinos/novo/page.tsx` (72L): NewRoutinePage L39
 - `src/components/admin/admin-panel.tsx` (399L): AdminPanel({ data }: AdminPanelProps) L25
-- `src/components/areia/areia-hoje-view.tsx` (459L): AreiaHojeView({ data }: { data: AreiaHomeAndPlanSnapshot }) L35
-- `src/components/areia/areia-plano-view.tsx` (325L): AreiaPlanoView({ data }: { data: AreiaHomeAndPlanSnapshot }) L26
+- `src/components/areia/account-habits-panel.tsx` (39L): AccountHabitsPanel L8
+- `src/components/areia/account-notifications-panel.tsx` (214L): AccountNotificationsPanel L37
+- `src/components/areia/account-settings-panel.tsx` (446L): AccountSettingsPanel L67
+- `src/components/areia/areia-plano-view.tsx` (375L): AreiaPlanoView({ data }: { data: AreiaHomeAndPlanSnapshot }) L22
+- `src/components/areia/share-activity-card.ts` (193L): ShareActivityCardInput L3
 - `src/components/auth/auth-shell.tsx` (187L): AuthShell({ mode, children }: AuthShellProps) L20 | AuthFormFallback L105 | AuthSkeleton L154
 - `src/components/auth/login-view.tsx` (69L): LoginView L14
 - `src/components/auth/signup-view.tsx` (20L): SignUpView L7
@@ -71,7 +81,7 @@ Leia faixas exatas `L<ini>-L<fim>` em vez de arquivos inteiros.
 - `src/components/home/daily-quote-story-template.tsx` (1225L [!>650L]): RenderDailyQuoteOptions L176 | DailyQuoteShareModalProps L908
 - `src/components/home/home-editorial-header.tsx` (59L): HomeEditorialHeader({ userName }: HomeEditorialHeaderProps) L34
 - `src/components/navigation/bottom-pill.tsx` (118L): ActiveSessionPillInfo L12
-- `src/components/navigation/navbar.tsx` (404L): Navbar L151
+- `src/components/navigation/navbar.tsx` (351L): Navbar L144
 - `src/components/navigation/theme-toggle.tsx` (56L): ThemeToggle L6
 - `src/components/network/athlete-profile-view.tsx` (415L): AthleteProfileView({ data }: AthleteProfileViewProps) L36
 - `src/components/network/challenges-view.tsx` (572L): ChallengesView({ initialChallenges }: ChallengesViewProps) L86
@@ -84,12 +94,14 @@ Leia faixas exatas `L<ini>-L<fim>` em vez de arquivos inteiros.
 - `src/components/teams/teams-manager.tsx` (548L): TeamsManager({ teams }: { teams: TeamItem[] }) L45
 - `src/components/workout/post-workout-photo-modal.tsx` (805L [!>650L]): PostWorkoutPhotoModalProps L104
 - `src/components/workout/workout-runner.tsx` (1078L [!>650L]): PrescriptionSummary L59 | RoutineCardData L67 | TodayCompletedSessionSummary L77
-- `src/core/areia/championship-planner.ts` (263L): ChampionshipPhaseInfo L15 | ChampionshipRoadmap L24 | AreiaWeekDayPlan L33 | diffDaysBetweenLocalDates(fromDateStr: string, toDateStr: string) L53
-- `src/core/areia/daily-prescription.ts` (239L): TodayCheckinInput L13 | TodaySandPrescription L20
+- `src/core/areia/activity-consistency.ts` (87L): HeatmapDayCell L7 | AnnualConsistencySummary L13
+- `src/core/areia/championship-planner.ts` (294L): ChampionshipPhaseInfo L17 | ChampionshipRoadmap L26 | AreiaWeekDayPlan L35 | diffDaysBetweenLocalDates(fromDateStr: string, toDateStr: string) L58
+- `src/core/areia/daily-prescription.ts` (254L): TodayCheckinInput L18 | TodaySandPrescription L27 | LinkedRoutineExerciseInput L141
 - `src/core/areia/jump-calculator.ts` (102L): calculateJumpHeightFromFlightTime(flightTimeSeconds: number) L5 | JumpMarkerEvaluation L11 | JumpMeasurementSample L64 | JumpEvolutionSummary L69
-- `src/core/areia/sand-notifications.ts` (114L): AreiaPushPayload L3 | DailyAutoNotificationContext L11
+- `src/core/areia/sand-notifications.ts` (161L): AreiaPushPayload L3 | DailyAutoNotificationContext L11 | PartnerNudgeCode L24
 - `src/core/areia/sand-voice.ts` (77L): formatReadinessHeadline(readinessScore: number) L3 | formatStreakResumeMessage(missedDays: number) L21 | getPartnerStatusLabelPt(status: PartnerDayStatus) L26 | RawPartnerInput L40 | SanitizedPartnerSnapshot L52
-- `src/core/areia/types.ts` (205L): SandSportCode L1 | ChampionshipPriority L3 | ChampionshipPhaseCode L5 | PainRegion L13 | PainSeverity L15 | PainImpact L17 | AreiaPainMap L23 | PartnerDayStatus L25 | CourtReactionCode L31 | CtPostKind L33
+- `src/core/areia/serializers.ts` (203L): serializeAreiaGoalMetadata(meta: AreiaGoalMetadata) L59 | parseAreiaGoalMetadata(raw: string | null | undefined) L63 | serializeAreiaCheckinNotes(payload: AreiaCheckinPayload) L113 | parseAreiaCheckinNotes(raw: string | null | undefined) L117 | serializeAreiaMatchNotes(payload: AreiaMatchNotesPayload) L155 | parseAreiaMatchNotes(raw: string | null | undefined) L159
+- `src/core/areia/types.ts` (219L): SandSportCode L1 | ChampionshipPriority L3 | AthleteLevelCode L5 | PlanFocusCode L11 | SessionDurationOption L17 | ChampionshipPhaseCode L19 | PainRegion L27 | PainSeverity L40 | PainImpact L42 | AreiaPainMap L48
 - `src/core/auth/passkey-helpers.ts` (122L): WebAuthnContext L7 | ChallengeTokenPayload L13 | formatDeviceLabel(userAgent?: string | null) L114
 - `src/core/auth/rbac.ts` (93L): UserRole L6 | isValidRole(value: unknown) L18 | ResolveRoleInput L22 | resolveUserRole(input: ResolveRoleInput) L37 | getRequiredRoleForPath(pathname: string) L76 | canAccessPath(pathname: string, userRole: UserRole) L90
 - `src/core/catalog/api-ninjas-adapter.ts` (140L): ApiNinjasRawExercise L12 | ExerciseCatalogService L53
@@ -114,7 +126,7 @@ Leia faixas exatas `L<ini>-L<fim>` em vez de arquivos inteiros.
 - `src/core/notifications/coach-alerts.ts` (141L): CoachAlertPriority L7 | CoachAlert L9 | CoachAlertInput L19 | buildCoachAlerts(input: CoachAlertInput) L46 | sortCoachAlerts(alerts: CoachAlert[]) L125 | groupCoachAlerts(alerts: CoachAlert[]) L131
 - `src/core/notifications/notification-templates.ts` (611L [!>350L]): SelyeNotificationEventType L7 | BuiltNotificationPayload L27 | renderEventEmail(payload: BuiltNotificationPayload) L600
 - `src/core/notifications/push-policy.ts` (106L): DirectPushKind L1 | PushPayload L9
-- `src/core/notifications/resend-client.ts` (321L): NotificationCategory L11 | SelyeEmailTemplateInput L18 | SendResendEmailInput L34 | SendResendEmailResult L42 | escapeHtml(str: string) L75 | buildSelyeEmailHtml(input: SelyeEmailTemplateInput) L88
+- `src/core/notifications/resend-client.ts` (330L): NotificationCategory L11 | SelyeEmailTemplateInput L18 | SendResendEmailInput L34 | SendResendEmailResult L42 | escapeHtml(str: string) L75 | buildSelyeEmailHtml(input: SelyeEmailTemplateInput) L88
 - `src/core/performance/condition-arrow.ts` (105L): ConditionArrowTier L13 | ConditionArrowStatus L20
 - `src/core/performance/daily-decision.ts` (321L): MorningCheckinInput L11 | DecisionTier L24 | DailyDecisionContext L26 | DailyDecisionResult L42
 - `src/core/performance/recommendations-engine.ts` (104L): PerformanceRecommendation L10 | AthleteContext L20

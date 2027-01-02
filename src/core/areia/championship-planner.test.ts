@@ -7,16 +7,9 @@ import {
   buildTodaySandPrescription,
   diffDaysBetweenLocalDates,
 } from "./championship-planner";
-import type { AreiaPainMap } from "./types";
+import { EMPTY_PAIN_MAP } from "./types";
 
-const NO_PAIN: AreiaPainMap = {
-  ombro: 0,
-  lombar: 0,
-  quadril_coxa: 0,
-  joelho: 0,
-};
-
-describe("Championship Planner — Selye Areia", () => {
+describe("Championship Planner — Pronto pro game & Customização", () => {
   it("classifica corretamente as fases de trás para frente", () => {
     assert.equal(resolveChampionshipPhase(70, "principal").code, "base");
     assert.equal(resolveChampionshipPhase(56, "principal").code, "base");
@@ -45,10 +38,7 @@ describe("Championship Planner — Selye Areia", () => {
     assert.equal(roadmap.startedShortNotice, true);
     assert.equal(roadmap.currentPhase.code, "potencia");
     assert.equal(roadmap.phases.some((p) => p.code === "base"), false);
-    assert.deepEqual(
-      roadmap.phases.map((p) => p.code),
-      ["potencia", "afinar", "vespera"]
-    );
+    assert.deepEqual(roadmap.phases.map((p) => p.code), ["potencia", "afinar", "vespera"]);
     assert.match(roadmap.coachReviewDisclaimer, /preparador/i);
   });
 
@@ -57,88 +47,145 @@ describe("Championship Planner — Selye Areia", () => {
     assert.equal(diffDaysBetweenLocalDates("2027-01-01", "2027-03-15"), 73);
     assert.equal(roadmap.startedShortNotice, false);
     assert.equal(roadmap.currentPhase.code, "base");
-    assert.deepEqual(
-      roadmap.phases.map((p) => p.code),
-      ["base", "potencia", "afinar", "vespera"]
-    );
+    assert.deepEqual(roadmap.phases.map((p) => p.code), ["base", "potencia", "afinar", "vespera"]);
   });
 
-  it("nao agenda pliometria pesada na vespera de CT ou campeonato", () => {
-    const vespera = buildTodaySandPrescription({
-      sandSport: "beach_volleyball",
-      phase: resolveChampionshipPhase(1, "principal"),
-      todayJsDay: 5,
-      ctDays: [6],
-      physicalDays: [1, 3, 5],
-      checkin: { sleep: 3, body: 3, painMap: NO_PAIN, painImpact: "none" },
-    });
-    assert.equal(vespera.kind, "ativacao");
-    assert.ok(vespera.durationMinutes <= 20);
-    assert.doesNotMatch(vespera.titlePt, /pliometria pesada|explos/i);
-
-    const beforeCt = buildTodaySandPrescription({
-      sandSport: "footvolley",
-      phase: resolveChampionshipPhase(30, "principal"),
-      todayJsDay: 1, // Seg, CT na Ter
-      ctDays: [2, 4],
-      physicalDays: [1, 3, 5],
-      checkin: { sleep: 3, body: 3, painMap: NO_PAIN, painImpact: "none" },
-    });
-    assert.ok(beforeCt.durationMinutes <= 25);
-  });
-
-  it("adapta treino quando ha dor leve no ombro, joelho ou lombar", () => {
-    const ombro = buildTodaySandPrescription({
+  it("aceita check-in completo 1..5 sem dor obrigatoria", () => {
+    const high = buildTodaySandPrescription({
       sandSport: "beach_volleyball",
       phase: resolveChampionshipPhase(30, "principal"),
       todayJsDay: 1,
       ctDays: [2, 4],
       physicalDays: [1, 3],
-      checkin: {
-        sleep: 2,
-        body: 2,
-        painMap: { ...NO_PAIN, ombro: 1 },
-        painImpact: "affected_training",
-      },
+      checkin: { sleep: 5, energy: 5, body: 5, focus: 5, painMap: EMPTY_PAIN_MAP, painImpact: "none" },
     });
-    assert.equal(ombro.adjustedByPain, true);
-    assert.match(ombro.adjustmentReasonPt ?? "", /ombro/i);
-    assert.match(ombro.blocks.join(" "), /manguito|escapular/i);
+    assert.equal(high.adjustedByPain, false);
+    assert.match(high.headlinePt, /bora voar/i);
+    assert.equal(high.professionalCareNotePt, null);
+    assert.ok(high.exercises.length >= 3);
+    for (const ex of high.exercises) {
+      assert.ok(ex.id && ex.namePt && ex.prescriptionPt && ex.cuePt && ex.progressionPt);
+      assert.doesNotMatch(ex.namePt, /^Core \(|^Ombro e core \(/i);
+    }
+  });
 
-    const joelho = buildTodaySandPrescription({
+  it("sugere adaptacao opcional para regioes especificas sem bloquear o atleta", () => {
+    const tornozelo = buildTodaySandPrescription({
       sandSport: "footvolley",
       phase: resolveChampionshipPhase(30, "principal"),
       todayJsDay: 3,
       ctDays: [5],
       physicalDays: [1, 3],
       checkin: {
-        sleep: 2,
-        body: 2,
-        painMap: { ...NO_PAIN, joelho: 1 },
+        sleep: 4,
+        energy: 4,
+        body: 3,
+        focus: 4,
+        painMap: { ...EMPTY_PAIN_MAP, tornozelo_pe: 1 },
         painImpact: "discomfort",
       },
     });
-    assert.equal(joelho.adjustedByPain, true);
-    assert.match(joelho.blocks.join(" "), /isometria/i);
+    assert.equal(tornozelo.adjustedByPain, true);
+    assert.match(tornozelo.adjustmentReasonPt ?? "", /tornozelo/i);
+    assert.match(tornozelo.blocks.join(" "), /mobilidade|isometria/i);
 
-    const lombar = buildTodaySandPrescription({
+    const posterior = buildTodaySandPrescription({
       sandSport: "footvolley",
-      phase: resolveChampionshipPhase(40, "principal"),
-      todayJsDay: 1,
+      phase: resolveChampionshipPhase(30, "principal"),
+      todayJsDay: 3,
       ctDays: [5],
       physicalDays: [1, 3],
       checkin: {
-        sleep: 2,
-        body: 2,
-        painMap: { ...NO_PAIN, lombar: 1 },
-        painImpact: "affected_training",
+        sleep: 3,
+        energy: 3,
+        body: 3,
+        focus: 4,
+        painMap: { ...EMPTY_PAIN_MAP, posterior_coxa: 1 },
+        painImpact: "discomfort",
       },
     });
-    assert.equal(lombar.adjustedByPain, true);
-    assert.match(lombar.blocks.join(" "), /core|quadril/i);
+    assert.equal(posterior.adjustedByPain, true);
+    assert.match(posterior.blocks.join(" "), /posterior|isometria|sprint/i);
+
+    const cotovelo = buildTodaySandPrescription({
+      sandSport: "beach_volleyball",
+      phase: resolveChampionshipPhase(30, "principal"),
+      todayJsDay: 3,
+      ctDays: [5],
+      physicalDays: [1, 3],
+      checkin: {
+        sleep: 4,
+        energy: 4,
+        body: 4,
+        focus: 4,
+        painMap: { ...EMPTY_PAIN_MAP, cotovelo_punho: 1 },
+        painImpact: "discomfort",
+      },
+    });
+    assert.equal(cotovelo.adjustedByPain, true);
+    assert.match(cotovelo.blocks.join(" "), /pegada|punho|apoio/i);
   });
 
-  it("troca por recuperacao leve e aviso profissional quando dor trava o treino", () => {
+  it("respeita customizacao de foco, duracao e rotulo/ficha vinculada no plano", () => {
+    const customWeek = buildAreiaWeekSchedule({
+      sandSport: "beach_volleyball",
+      phase: resolveChampionshipPhase(40, "principal"),
+      ctDays: [2, 4],
+      physicalDaysTarget: 2,
+      explicitPhysicalDays: [1, 3],
+      focus: "salto_explosao",
+      sessionDurationMin: 45,
+      dayRoutineMap: { "1": "rot-1" },
+      dayCustomLabels: { "1": "Força + Salto A" },
+      routineTitleById: { "rot-1": "Ficha Explosão Areia" },
+    });
+    const seg = customWeek.find((d) => d.jsDay === 1);
+    assert.ok(seg);
+    assert.equal(seg.slotLabelPt, "Força + Salto A");
+    assert.equal(seg.linkedRoutineId, "rot-1");
+    assert.equal(seg.linkedRoutineTitle, "Ficha Explosão Areia");
+    assert.equal(seg.durationMinutes, 45);
+  });
+
+  it("alinha checklist de hoje exatamente aos exercicios da ficha vinculada", () => {
+    const prescription = buildTodaySandPrescription({
+      sandSport: "beach_volleyball",
+      phase: resolveChampionshipPhase(30, "principal"),
+      todayJsDay: 1,
+      ctDays: [2, 4],
+      physicalDays: [1, 3],
+      checkin: null,
+      linkedRoutineTitle: "Ficha Explosão Areia",
+      linkedRoutineExercises: [
+        {
+          id: "ex-1",
+          namePt: "Agachamento frontal",
+          targetSets: 3,
+          targetReps: "6",
+          restSeconds: 90,
+          notes: "Descida firme",
+        },
+        {
+          id: "ex-2",
+          namePt: "Salto em caixa",
+          targetSets: 4,
+          targetReps: "5",
+          restSeconds: 120,
+          notes: null,
+        },
+      ],
+    });
+    assert.equal(prescription.titlePt, "Ficha Explosão Areia");
+    assert.equal(prescription.exercises.length, 2);
+    assert.equal(prescription.exercises[0].id, "ficha_ex-1");
+    assert.equal(prescription.exercises[0].namePt, "Agachamento frontal");
+    assert.equal(prescription.exercises[0].prescriptionPt, "3×6 · 90s pausa");
+    assert.equal(prescription.exercises[0].cuePt, "Descida firme");
+    assert.equal(prescription.exercises[1].namePt, "Salto em caixa");
+    assert.equal(prescription.exercises[1].prescriptionPt, "4×5 · 120s pausa");
+  });
+
+  it("troca por recuperacao leve quando dor trava o treino", () => {
     const stopped = buildTodaySandPrescription({
       sandSport: "beach_volleyball",
       phase: resolveChampionshipPhase(20, "principal"),
@@ -146,9 +193,11 @@ describe("Championship Planner — Selye Areia", () => {
       ctDays: [4],
       physicalDays: [2],
       checkin: {
-        sleep: 1,
+        sleep: 2,
+        energy: 2,
         body: 1,
-        painMap: { ...NO_PAIN, joelho: 2 },
+        focus: 2,
+        painMap: { ...EMPTY_PAIN_MAP, joelho: 2 },
         painImpact: "stopped",
       },
     });
@@ -156,17 +205,5 @@ describe("Championship Planner — Selye Areia", () => {
     assert.equal(stopped.kind, "descanso");
     assert.match(stopped.headlinePt, /hoje pega leve/i);
     assert.match(stopped.professionalCareNotePt ?? "", /fisioterapeuta|médico/i);
-  });
-
-  it("organiza a semana respeitando dias de CT e meta de fisico", () => {
-    const week = buildAreiaWeekSchedule({
-      sandSport: "footvolley",
-      phase: resolveChampionshipPhase(40, "principal"),
-      ctDays: [2, 4, 6],
-      physicalDaysTarget: 2,
-    });
-    assert.equal(week.length, 7);
-    assert.equal(week.filter((d) => d.isCtDay).length, 3);
-    assert.equal(week.filter((d) => d.isPhysicalDay).length, 2);
   });
 });

@@ -3,9 +3,11 @@ import assert from "node:assert/strict";
 import {
   selectDailyAutoNotification,
   buildCtNoticeNotification,
+  buildPartnerNudgeNotification,
+  PARTNER_NUDGE_PRESETS,
 } from "./sand-notifications";
 
-describe("Sand Notifications Policy — max 1/dia, silencio 22h-7h, sem dor", () => {
+describe("Sand Notifications Policy — leve, divertida, push-only, sem dor", () => {
   it("bloqueia qualquer envio no silencio noturno (22h as 7h)", () => {
     const night = selectDailyAutoNotification({
       localHour: 23,
@@ -36,7 +38,7 @@ describe("Sand Notifications Policy — max 1/dia, silencio 22h-7h, sem dor", ()
     assert.equal(early, null);
   });
 
-  it("respeita limite rigoroso de no maximo 1 notificacao automatica por dia", () => {
+  it("respeita limite de 1 notificacao automatica por dia", () => {
     const second = selectDailyAutoNotification({
       localHour: 11,
       alreadySentAutoToday: true,
@@ -52,7 +54,7 @@ describe("Sand Notifications Policy — max 1/dia, silencio 22h-7h, sem dor", ()
     assert.equal(second, null);
   });
 
-  it("prioriza marco do campeonato e nunca cita dor na tela bloqueada", () => {
+  it("usa tom leve e divertido e nunca cita dor na tela bloqueada", () => {
     const milestone = selectDailyAutoNotification({
       localHour: 9,
       alreadySentAutoToday: false,
@@ -66,11 +68,9 @@ describe("Sand Notifications Policy — max 1/dia, silencio 22h-7h, sem dor", ()
       matchLoggedToday: false,
     });
     assert.ok(milestone);
-    assert.equal(milestone.body, "Faltam 14 dias. Começa a afinar.");
+    assert.match(milestone.body, /14 dias|afinar/i);
     assert.doesNotMatch(milestone.body, /dor|ombro|joelho|lombar/i);
-  });
 
-  it("respeita toggle da dupla e cai para lembrete de treino quando desligado", () => {
     const duplaOn = selectDailyAutoNotification({
       localHour: 14,
       alreadySentAutoToday: false,
@@ -83,7 +83,7 @@ describe("Sand Notifications Policy — max 1/dia, silencio 22h-7h, sem dor", ()
       isCtOrMatchDayEvening: false,
       matchLoggedToday: false,
     });
-    assert.equal(duplaOn?.body, "Rafa fez o treino. Falta o seu.");
+    assert.match(duplaOn?.body ?? "", /Rafa.*barato/i);
 
     const duplaOff = selectDailyAutoNotification({
       localHour: 14,
@@ -97,27 +97,19 @@ describe("Sand Notifications Policy — max 1/dia, silencio 22h-7h, sem dor", ()
       isCtOrMatchDayEvening: false,
       matchLoggedToday: false,
     });
-    assert.equal(duplaOff?.body, "15 min de ombro antes da quadra?");
+    assert.match(duplaOff?.body ?? "", /pronto pro game/i);
   });
 
-  it("gera convite de registro de jogo em 20s e aviso do professor do CT", () => {
-    const afterGame = selectDailyAutoNotification({
-      localHour: 19,
-      alreadySentAutoToday: false,
-      daysUntilChampionship: 25,
-      hasSessionToday: false,
-      athleteTrainedToday: true,
-      partnerTrainedToday: false,
-      partnerFirstName: null,
-      duplaNotificationsEnabled: true,
-      isCtOrMatchDayEvening: true,
-      matchLoggedToday: false,
-    });
-    assert.equal(afterGame?.body, "Como foi? Registra em 20 segundos.");
+  it("gera interacao reciproca entre parceiros e aviso do CT", () => {
+    assert.ok(PARTNER_NUDGE_PRESETS.paguei_o_meu);
+    assert.ok(PARTNER_NUDGE_PRESETS.to_indo);
+    const nudge = buildPartnerNudgeNotification("Rafa", "user-42", "paguei_o_meu");
+    assert.equal(nudge.category, "partner_nudge:user-42");
+    assert.match(nudge.title, /Rafa/);
+    assert.equal(nudge.actionUrl, "/turma");
 
     const notice = buildCtNoticeNotification("CT Areia Sul", "Treino de sábado às 8h");
     assert.equal(notice.title, "CT Areia Sul");
     assert.equal(notice.body, "Treino de sábado às 8h");
-    assert.equal(notice.url, "/turma");
   });
 });

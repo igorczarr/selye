@@ -1,8 +1,8 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useClerk } from "@clerk/nextjs";
 import {
   toggleDailyHabitLog,
   addStarterHealthyHabitsPack,
@@ -38,6 +38,7 @@ export function DailyHabitsWidget({
   snapshot: HealthyHabitsSnapshot;
 }) {
   const router = useRouter();
+  const { openUserProfile } = useClerk();
   const [isPending, startTransition] = useTransition();
   const [optimisticMap, setOptimisticMap] = useState<Record<string, boolean>>(
     {}
@@ -115,13 +116,14 @@ export function DailyHabitsWidget({
           )}
         </div>
 
-        <Link
-          href="/perfil#habitos"
-          className="h-9 px-2.5 rounded-full text-xs font-semibold text-muted hover:text-foreground inline-flex items-center gap-1 transition-colors"
+        <button
+          type="button"
+          onClick={() => openUserProfile()}
+          className="h-9 px-2.5 rounded-full text-xs font-semibold text-muted hover:text-foreground inline-flex items-center gap-1 transition-colors cursor-pointer"
         >
           <Settings2 size={14} />
           <span>Editar</span>
-        </Link>
+        </button>
       </div>
 
       <div className="w-full h-1.5 rounded-full bg-foreground/10 overflow-hidden">

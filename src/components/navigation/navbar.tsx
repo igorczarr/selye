@@ -2,23 +2,20 @@
 
 import { useState, useEffect, useRef, Suspense } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import {
   SignInButton,
   SignUpButton,
   Show,
-  UserButton,
   useUser,
 } from "@clerk/nextjs";
+import { SelyeUserButton } from "@/components/navigation/selye-user-button";
 import { SelyeLogo, SelyeMark } from "@/components/brand/logo";
 import { BottomPill } from "@/components/navigation/bottom-pill";
 import { MobileTopBar } from "@/components/navigation/mobile-top-bar";
 import { useViewport } from "@/hooks/use-viewport";
 import { CommandPalette } from "@/components/navigation/command-palette";
 import { getGlobalShellSnapshot, type GlobalSearchSnapshot } from "@/actions/search";
-import { getSmartNotifications } from "@/actions/notifications";
-import type { RescheduleProposal } from "@/core/performance/weekly-rescheduler";
-import { NotificationBell } from "@/components/navigation/notification-bell";
 import { QuickActivityLauncher } from "@/components/home/quick-activity-modal";
 import { resolveUserRole } from "@/core/auth/rbac";
 import { buildContextualGreeting } from "@/core/navigation/greeting";
@@ -28,10 +25,6 @@ import {
   Search,
   ChevronDown,
   Flame,
-  Sun,
-  Moon,
-  User,
-  Users,
 } from "lucide-react";
 
 function RoleAccessMenu() {
@@ -149,11 +142,9 @@ function HeaderGreeting({ fallbackName }: { fallbackName?: string | null }) {
 }
 
 export function Navbar() {
-  const router = useRouter();
   const { isMobile } = useViewport();
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [snapshot, setSnapshot] = useState<GlobalSearchSnapshot | null>(null);
-  const [notifications, setNotifications] = useState<RescheduleProposal[]>([]);
   const [theme, setTheme] = useState<"light" | "dark">("light");
 
   useEffect(() => {
@@ -186,13 +177,9 @@ export function Navbar() {
       .then((data) => {
         if (active) setSnapshot(data);
       })
-      .catch(() => {});
-
-    getSmartNotifications()
-      .then((data) => {
-        if (active) setNotifications(data);
-      })
-      .catch(() => {});
+      .catch((err: unknown) => {
+        if (active && err instanceof Error) setSnapshot(null);
+      });
 
     return () => {
       active = false;
@@ -221,10 +208,11 @@ export function Navbar() {
 
   return (
     <>
-      {/* Mobile (<1024px): Cápsula Espacial Superior + FAB + Sheet */}
+      {/* Mobile (<1024px): Cápsula Espacial + Dock Inferior */}
       <MobileTopBar
         activeSession={snapshot?.activeSession}
-        notifications={notifications}
+        activeDaysInYear={snapshot?.activeDaysInYear ?? 0}
+        routines={snapshot?.routines ?? []}
       />
 
       {/* Desktop (>=1024px): Top Bar enxuta */}
@@ -277,18 +265,13 @@ export function Navbar() {
               />
             )}
 
-            {/* Sininho de Notificações com Inteligência Adaptativa */}
-            <NotificationBell proposals={notifications} />
-
-            {/* Contador de Streak no lugar do antigo botão de tema */}
+            {/* Dias ativos no ano (sino movido para o avatar da conta) */}
             <Link
-              href="/evolucao?tab=consistencia"
-              title={`Streak atual: ${snapshot?.currentWeeklyStreak ?? 0} ${
-                (snapshot?.currentWeeklyStreak ?? 0) === 1 ? "semana" : "semanas"
-              } · ${snapshot?.activeDaysInYear ?? 0} dias ativos no ano`}
-              aria-label={`Sequência semanal: ${snapshot?.currentWeeklyStreak ?? 0}`}
+              href="/perfil?aba=progresso"
+              title={`${snapshot?.activeDaysInYear ?? 0} dias ativos no ano`}
+              aria-label={`${snapshot?.activeDaysInYear ?? 0} dias ativos no ano`}
               className={`hidden sm:inline-flex h-9 px-2.5 rounded-lg border text-xs font-mono font-semibold items-center gap-1.5 transition-colors shrink-0 ${
-                (snapshot?.currentWeeklyStreak ?? 0) > 0
+                (snapshot?.activeDaysInYear ?? 0) > 0
                   ? "border-lima/70 bg-lima/15 text-foreground hover:bg-lima/25"
                   : "border-line bg-surface text-muted hover:text-foreground hover:bg-foreground/5"
               }`}
@@ -296,13 +279,13 @@ export function Navbar() {
               <Flame
                 size={14}
                 className={
-                  (snapshot?.currentWeeklyStreak ?? 0) > 0
+                  (snapshot?.activeDaysInYear ?? 0) > 0
                     ? "text-accent-text"
                     : "text-muted"
                 }
               />
               <span className="t-data text-foreground">
-                {snapshot?.currentWeeklyStreak ?? 0}
+                {snapshot?.activeDaysInYear ?? 0}
               </span>
             </Link>
 
@@ -334,43 +317,7 @@ export function Navbar() {
                   <div className="flex items-center gap-1.5">
                     <RoleAccessMenu />
                     <div className="relative inline-flex items-center">
-                      <UserButton
-                        appearance={{
-                          elements: {
-                            userButtonAvatarBox:
-                              "w-9 h-9 rounded-full border border-line shadow-sm",
-                            userButtonPopoverFooter: "hidden",
-                          },
-                        }}
-                      >
-                        <UserButton.MenuItems>
-                          <UserButton.Action
-                            label="Eu e ajustes"
-                            labelIcon={<User size={14} className="text-accent-text" />}
-                            onClick={() => router.push("/perfil")}
-                          />
-                          <UserButton.Action
-                            label="Sua turma"
-                            labelIcon={<Users size={14} className="text-accent-text" />}
-                            onClick={() => router.push("/turma")}
-                          />
-                          <UserButton.Action
-                            label={
-                              theme === "dark"
-                                ? "Mudar para Tema Claro"
-                                : "Mudar para Tema Escuro"
-                            }
-                            labelIcon={
-                              theme === "dark" ? (
-                                <Sun size={14} />
-                              ) : (
-                                <Moon size={14} />
-                              )
-                            }
-                            onClick={handleToggleTheme}
-                          />
-                        </UserButton.MenuItems>
-                      </UserButton>
+                      <SelyeUserButton theme={theme} onToggleTheme={handleToggleTheme} />
                     </div>
                   </div>
                 </Show>

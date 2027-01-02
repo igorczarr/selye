@@ -2,19 +2,22 @@
 <!-- Teto rigoroso: 40 linhas | Sobrescreva a cada handoff -->
 
 ## Foco Atual
-- Concluir validacao visual manual em localhost das 4 abas do Selye Areia e preparar o beta com atletas de areia.
+- Validar em localhost os ajustes v4.3 (alinhamento Plano ↔ Fichas, notificações no avatar, botão `+` com Treino e fichas, widget de ritmo colapsável).
 
 ## Concluido na Ultima Sessao
-- Dominio puro `src/core/areia/` com TDD (20 novos testes).
-- Server actions `areia-types`, `areia-plan`, `areia-dupla`, `areia-turma`, `areia-eu`.
-- Shell de 4 abas (`Hoje`, `Plano`, `Turma`, `Eu`), onboarding 4 passos, redirects legados (`/calendario`, `/equipes`, `/comunidade`).
-- Consolidacao documental em `docs/SELYE_AREIA.md` + link no `docs/SELYE_COMPLETO.md`.
+- **Plano ↔ Fichas (sincronização bidirecional):** `loadRoutineQuickOptions` carrega exercícios reais ordenados; `syncRoutineTemplateDayOfWeek` mantém `workout_templates.dayOfWeek` e `dayRoutineMap` em sincronia; checklist de **Hoje** usa exatamente os exercícios da ficha vinculada (TDD 161/161).
+- **Notificações no avatar:** aba `Notificações` dedicada em `SelyeUserButton` (`UserButton.UserProfilePage`) com pontinho de não lidas; `AccountNotificationsPanel` dispara evento `selye:notifications-updated`.
+- **Top bar & botão `+`:** antigo espaço do sino exibe apenas o contador limpo de dias ativos (`activeDaysInYear`); `0d · 0/365` removido do header de Hoje; botão `+` abre **Treino e fichas** no topo com início em 1 toque.
+- **Hoje & Plano:** card de ritmo ganhou **Reduzir / Expandir**, botão **`Fechar treino`** e atalho **`Abrir ficha`**; header de Plano simplificado para **`Seu plano`** + **`para {meta}`**; aba Minhas fichas mostra os dias vinculados e inicia treino direto.
 
 ## Arquivos em Jogo
-- `src/core/areia/*`, `src/actions/areia-*.ts`, `src/components/areia/*`, `src/app/{page,plano,turma,perfil,onboarding}/page.tsx`, `src/components/navigation/{mobile-top-bar,bottom-pill,navbar}.tsx`, `docs/SELYE_AREIA.md`.
+- `src/actions/{areia-types,areia-routines-helper,areia-plan}.ts`
+- `src/core/areia/{daily-prescription,championship-planner.test}.ts`
+- `src/components/areia/{account-notifications-panel,areia-hoje-view,areia-plano-view}.tsx`
+- `src/components/navigation/{selye-user-button,mobile-top-bar,navbar}.tsx`
 
 ## Status de Verificacao
-- Rodando suite completa de testes, `tsc --noEmit`, `npm run build` e `agy-audit --changed --strict`.
+- Executando `npm test`, `npx tsc --noEmit`, `agy-audit --changed --strict`, `npm run build` e `agy-skeleton`.
 
 ## Proximo Passo Atomico
-- Testar o fluxo completo em localhost (onboarding -> Hoje -> check-in com dor -> Plano -> Turma -> Salto/Jogo) e integrar cron de `selectDailyAutoNotification` em `/api/notifications/daily-digest`.
+- Testar manualmente em localhost o botão `+`, o pontinho/aba `Notificações` na conta, o toggle Reduzir/Expandir e o vínculo Plano ↔ Fichas.

@@ -1,3 +1,4 @@
+import type { AnnualConsistencySummary } from "@/core/areia/activity-consistency";
 import type {
   AreiaWeekDayPlan,
   ChampionshipRoadmap,
@@ -6,10 +7,34 @@ import type {
 import type { JumpEvolutionSummary } from "@/core/areia/jump-calculator";
 import type {
   AreiaCheckinPayload,
+  AthleteLevelCode,
   ChampionshipPriority,
+  MatchParticipantRef,
+  PlanFocusCode,
   SandSportCode,
+  SessionDurationOption,
 } from "@/core/areia/types";
 import type { DuplaSummaryDto } from "./areia-dupla";
+import type { FriendAthleteDto } from "./areia-friends";
+
+export interface RoutineExerciseSummary {
+  id: string;
+  namePt: string;
+  targetSets: number | null;
+  targetReps: string | null;
+  restSeconds: number | null;
+  notes: string | null;
+}
+
+export interface RoutineQuickOption {
+  id: string;
+  title: string;
+  modalityCode: string;
+  dayOfWeek: number | null;
+  exerciseCount: number;
+  primaryTemplateId: string | null;
+  exercises: RoutineExerciseSummary[];
+}
 
 export interface AreiaChampionshipDto {
   id: string;
@@ -17,8 +42,16 @@ export interface AreiaChampionshipDto {
   targetDate: string;
   priority: ChampionshipPriority;
   sandSport: SandSportCode;
+  sandSports: SandSportCode[];
   ctDays: number[];
   physicalDays: number[];
+  athleteLevel: AthleteLevelCode;
+  focus: PlanFocusCode;
+  sessionDurationMin: SessionDurationOption;
+  targetJumpCm: number | null;
+  customNotes: string | null;
+  dayRoutineMap: Record<string, string>;
+  dayCustomLabels: Record<string, string>;
 }
 
 export interface AreiaHomeAndPlanSnapshot {
@@ -27,13 +60,18 @@ export interface AreiaHomeAndPlanSnapshot {
   todayStr: string;
   todayJsDay: number;
   sandSport: SandSportCode;
+  sandSports: SandSportCode[];
   championship: AreiaChampionshipDto | null;
   roadmap: ChampionshipRoadmap;
   weekSchedule: AreiaWeekDayPlan[];
   todayPrescription: TodaySandPrescription;
+  todayLinkedRoutineId: string | null;
+  todayCompletedExerciseKeys: string[];
   todayCheckin: AreiaCheckinPayload | null;
   trainedToday: boolean;
   dupla: DuplaSummaryDto;
+  consistency: AnnualConsistencySummary;
+  userRoutines: RoutineQuickOption[];
 }
 
 export interface JumpEntryDto {
@@ -46,10 +84,15 @@ export interface JumpEntryDto {
 
 export interface MatchEntryDto {
   id: string;
+  mode: "match" | "baba";
   dateStr: string;
   partnerName: string | null;
+  partnerUsername: string | null;
+  opponents: MatchParticipantRef[];
   outcome: "win" | "loss" | "rachao";
   scoreText: string | null;
+  gamesPlayedCount: number | null;
+  locationName: string | null;
   durationMinutes: number;
   rpe: number;
 }
@@ -58,12 +101,15 @@ export interface PrivatePainHistoryItem {
   dateStr: string;
   regionsPt: string[];
   impactPt: string;
+  note?: string;
 }
 
 export interface AreiaEuSnapshot {
   userName: string;
   sandSport: SandSportCode;
+  sandSports: SandSportCode[];
   weeklyStreak: number;
+  consistency: AnnualConsistencySummary;
   championshipTitle: string | null;
   daysUntilChampionship: number | null;
   weeklyLoadLabel: "Semana tranquila" | "Semana na medida" | "Semana puxada";
@@ -71,5 +117,6 @@ export interface AreiaEuSnapshot {
   jumps: JumpEntryDto[];
   jumpSummary: JumpEvolutionSummary;
   matches: MatchEntryDto[];
+  friends: FriendAthleteDto[];
   privatePainHistory: PrivatePainHistoryItem[];
 }

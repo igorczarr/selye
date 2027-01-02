@@ -2,15 +2,12 @@ import { NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
-import { sendDailyPlanEmailReminder } from "@/actions/planning";
-import { buildDirectPushPayload } from "@/core/notifications/push-policy";
 import { isWebPushConfigured, sendPushToUser } from "@/lib/web-push";
 
 export async function GET() {
   try {
-    const result = await sendDailyPlanEmailReminder();
-
     const pushSummary = { users: 0, sent: 0, skippedQuietHours: 0, failed: 0 };
+
     if (isWebPushConfigured()) {
       const activeSubs = await db
         .select({ userId: schema.pushSubscriptions.userId })
@@ -18,7 +15,12 @@ export async function GET() {
         .where(eq(schema.pushSubscriptions.enabled, true));
 
       const uniqueUserIds = Array.from(new Set(activeSubs.map((s) => s.userId)));
-      const payload = buildDirectPushPayload("morning_checkin");
+      const payload = {
+        title: "Selye · Pronto pro game?",
+        body: "Bora soltar esse corpo hoje? 15 min e você já tá ligado.",
+        url: "/",
+        tag: "selye-daily-auto",
+      };
 
       for (const userId of uniqueUserIds) {
         const res = await sendPushToUser(userId, payload, {
@@ -31,24 +33,14 @@ export async function GET() {
       }
     }
 
-    return NextResponse.json(
-      {
-        status: result.ok ? "sent" : "failed",
-        ...result,
-        push: pushSummary,
-      },
-      { status: result.ok ? 200 : 500 }
-    );
+    return NextResponse.json({
+      status: "ok",
+      mode: "push_only",
+      push: pushSummary,
+    });
   } catch (err: unknown) {
-    const message =
-      err instanceof Error ? err.message : "Erro ao disparar resumo diário.";
-    return NextResponse.json(
-      {
-        status: "error",
-        error: message,
-      },
-      { status: 500 }
-    );
+    const message = err instanceof Error ? err.message : "Erro ao disparar push diário.";
+    return NextResponse.json({ status: "error", error: message }, { status: 500 });
   }
 }
 

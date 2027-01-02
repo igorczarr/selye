@@ -65,7 +65,7 @@ export function AthleteProfileView({ data }: AthleteProfileViewProps) {
     startTransition(async () => {
       await blockUser(data.user.id);
       setBlockModalOpen(false);
-      router.push("/comunidade");
+      router.push("/turma");
     });
   };
 
@@ -88,11 +88,11 @@ export function AthleteProfileView({ data }: AthleteProfileViewProps) {
     <div className="flex flex-col gap-6 max-w-3xl mx-auto w-full fade-up">
       <div>
         <Link
-          href="/comunidade/atletas"
+          href="/turma"
           className="inline-flex items-center gap-1.5 text-xs font-mono text-muted hover:text-foreground transition-colors"
         >
           <ArrowLeft size={14} />
-          <span>Voltar para Descoberta de Atletas</span>
+          <span>Voltar para Turma</span>
         </Link>
       </div>
 

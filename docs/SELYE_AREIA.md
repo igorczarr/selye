@@ -1,102 +1,57 @@
-# Selye Areia — Arquitetura & Produto Consolidados (v4)
+# Selye Areia — Arquitetura & Produto Consolidados (v4.3 · "Pronto pro game")
 
-> **Tese:** *O atleta marca o campeonato, e o app e a dupla o levam até lá.*  
-> **Assinatura:** *Voe na areia.*  
-> **Esportes:** Futevôlei e Vôlei de Praia.  
+> **Ajustes v4.3:** **Treino e fichas** dentro do botão **`+`** (início rápido das fichas reais ou treino livre); **Notificações** movidas para o avatar da conta (pontinho de não lidas + aba `Notificações` na dock do Manage Account); topo limpo exibindo apenas o número de **dias ativos**; card de ritmo em **Hoje** com botão **Reduzir / Expandir** e ação **"Fechar treino"**; cabeçalho de **Plano** simplificado para **"Seu plano"** + *"para {meta}"*; sincronização bidirecional **Plano ↔ Fichas** (`dayRoutineMap` ↔ `workout_templates.dayOfWeek`, checklist de Hoje populado pelos exercícios reais da ficha vinculada).  
+> **Ajustes v4.2:** Checklist progressivo com barra de progresso em **Hoje** (sem atividades genéricas e sem ícone de estrela); **Sino refeito** (push-only, sem e-mail, leitura persistida de verdade e toques divertidos recíprocos entre parceiros); **Diário de jogos** com seleção de parceiro e adversários pela rede de amigos + modo **Baba / Rachão** (estilo GymRats); **Ajustes** movido para o **Manage Account** (`/ajustes` e `UserButton.UserProfilePage`); esportes (um, outro ou ambos) selecionados internamente; **Histórico físico** no lugar de "histórico privado de dor".  
+> **Assinatura:** *Voe na areia · Pronto pro game.*  
+> **Esportes:** Futevôlei e Vôlei de Praia (com execução completa de fichas de força/condicionamento no Selye).  
 > **Atualizado em:** Janeiro de 2027.
 
 ---
 
 ## 1. Experiência em 4 Abas
 
-A regra é **uma decisão por tela**:
-
 | Aba | Rota | O que tem |
 | --- | --- | --- |
-| **Hoje** | `/` | O que fazer hoje, check-in rápido (2 toques + dor privada) e como está a dupla |
-| **Plano** | `/plano` | Contagem regressiva, fases de trás para frente até o campeonato e semana encaixada com o CT |
-| **Turma** | `/turma` | Dupla fechada e Mural do CT (publicações e reações) |
-| **Eu** | `/perfil` | Salto (vídeo em câmera lenta + card), jogos (20s) e ajustes (biometria, avisos, dor privada, LGPD) |
-
-No primeiro acesso (`/onboarding`), 4 passos curtos: esporte → data do próximo campeonato → dias em que já treina na areia → convite para a dupla.
-
-Rotas legadas (`/calendario`, `/equipes`, `/comunidade`) redirecionam para `/plano` e `/turma`, sem apagar os módulos antigos do repositório.
+| **Hoje** | `/` | Pílula de streak & dias ativos no ano (`Xd · Y/365`), check-in **"Pronto pro game?"** (4 dimensões 1–5 + dores opcionais e privadas em 11 regiões), sugestão da fase do campeonato, **`WorkoutRunner` completo** (execução real de fichas com séries/peso/reps/cronômetro), **`DailyHabitsWidget`** (hábitos saudáveis diários) e card da dupla |
+| **Plano** | `/plano` | Contagem regressiva, personalização por atleta (nível, foco, duração, meta de salto, notas), semana editável dia a dia com vínculo às **fichas reais do Selye** e sub-aba **`Minhas fichas`** |
+| **Turma** | `/turma` | Rede social atlética fechada com 4 sub-abas: **`Feed`** (estilo X + GymRats com foto, atividade, reações, comentários e compartilhamento externo), **`Resenha`** (chat estilo WhatsApp/Telegram com aviso fixado), **`Ranking`** (placar semanal estilo GymRats) e **`Grupos`** (Dupla, Grupo de Amigos, Mural do CT e moderação) |
+| **Eu** | `/perfil` | **`Progresso`** (card de **Dias Ativos no Ano `X/365`** + heatmap 84 dias + medidor de salto `g·t²/8` + card Stories), **`Jogos`** (diário em 20s + card compartilhável) e **`Ajustes`** (esporte, `HealthyHabitsManager`, Face ID, avisos da dupla 22h–7h, histórico privado de dor, exportação LGPD) |
 
 ---
 
-## 2. Calendário de Campeonato (De Trás para Frente)
+## 2. Check-in Diário "Pronto pro game?" (Flexível e Privado)
 
-| Fase | Janela | Foco |
-| --- | --- | --- |
-| **Base** | 8 semanas ou mais antes | Força e tolerância a salto |
-| **Potência** | 3 a 7 semanas antes | Pliometria e velocidade |
-| **Hora de afinar** | 7 a 14 dias antes | Menos volume, mantendo a intensidade |
-| **Véspera** | 1 a 2 dias antes | Ativação leve e descanso |
-
-- **Prazo curto:** começa na fase que couber, sem tentar compensar volume.
-- **Prioridade:** campeonato `principal` afina mais forte que `preparatorio`.
-- **Dor relatada:** adapta automaticamente o treino (ombro, lombar, quadril/coxa, joelho) ou troca por descanso leve quando trava o treino, com orientação de avaliação profissional.
-- **Revisão humana:** os prazos e treinos são explicitamente um ponto de partida para o preparador físico revisar.
-
-**Dupla:** cada um tem seu plano, dividindo a contagem regressiva. Um vê apenas se o outro **treinou**, **ajustou** ou **descansou**. **A dor nunca é exposta.**
+- **4 dimensões rápidas (1–5):** Sono, Energia, Corpo e Foco.
+- **Mapa de dor opcional (recolhido por padrão):** 11 regiões específicas agrupadas em **Superiores** (`Ombro`, `Cotovelo / Punho`, `Pescoço / Trapézio`), **Tronco** (`Lombar`, `Core / Abdômen`) e **Inferiores** (`Quadril / Adutor`, `Posterior de coxa`, `Anterior de coxa`, `Joelho`, `Panturrilha`, `Tornozelo / Pé`) + nota privada opcional.
+- **Não restritivo:** o Selye sugere adaptações opcionais conforme a região, mas preserva a autonomia do atleta para seguir sua ficha. Dor que trava o treino exibe aviso ético para avaliação profissional.
+- **Privacidade absoluta:** `painMap`, `painImpact` e `painNote` ficam restritos a `body_metrics` (`visibility = "private"`) e nunca aparecem na dupla, Feed, Resenha, Ranking ou cards compartilhados.
 
 ---
 
-## 3. Papel do Professor do CT (Decisão Arquitetural Fechada)
+## 3. Consistência Anual, Fichas & Hábitos
 
-**Na v1, o professor do CT apenas publica no Mural (`treino`, `aviso`, `desafio`) — sem editar o plano individual dos alunos.**
-
-Por quê:
-1. **Privacidade da dor:** o plano individual se autoajusta à dor privada do atleta; edição direta criaria conflito ou vazamento indireto.
-2. **Escala na areia:** publicar 1 treino/aviso para a turma leva segundos; ajustar dezenas de calendários recria o atrito de planilha.
-3. **Evolução limpa:** se houver demanda por acompanhamento 1:1 no futuro, ele deve usar `data_grants` com consentimento explícito do atleta, separado do Mural do CT.
+- **Execução nativa:** `WorkoutRunner` e `/treinos` continuam completos no Selye. Toda sessão concluída, treino rápido ou jogo em 20s atualiza a tabela `streaks` via `syncUserStreakFromActivity`.
+- **Dias ativos no ano:** `AnnualStreakCard` mostra `X/365` dias ativos, streak diária, recorde diário, streak semanal e mapa de calor das últimas 12 semanas (84 dias).
+- **Hábitos saudáveis:** `DailyHabitsWidget` em **Hoje** e `HealthyHabitsManager` em **Eu → Ajustes (`#habitos`)**.
 
 ---
 
-## 4. Turma & Ordem de Construção
+## 4. Plano Customizável por Atleta
 
-1. **Etapa 1 (concluída):** Calendário de campeonato, plano adaptativo e dupla fechada com privacidade de dor.
-2. **Etapa 2 (concluída):** Mural do CT com reações (`"Bora!"`, `"Voou"`, `"Tamo junto"`), denúncia (`moderation_reports`) e bloqueio (`user_blocks`) desde o primeiro dia.
-3. **Etapa 3 (próxima):** **Resenha** (chat em tempo real fechado por convite), ativada depois que houver turmas ativas no Mural.
+Em `/plano`, o atleta pode ajustar:
+- **Esporte**, **Campeonato**, **Data**, **Prioridade** (`principal` ou `preparatorio`).
+- **Nível** (`iniciante`, `intermediario`, `avancado`, `competitivo`).
+- **Foco** (`equilibrado`, `salto_explosao`, `forca_prevencao`, `resistencia_torneio`).
+- **Duração preferida** (`20`, `30`, `45`, `60 min`), **Meta de salto (cm)** e **Notas**.
+- **Edição dia-a-dia (`Seg`–`Dom`):** escolher entre `CT`, `Treino físico`, `CT + Físico` ou `Recuperar`, **vincular ficha real** criada em `/treinos` e definir rótulo próprio.
 
-Sem feed público nem mensagem privada entre desconhecidos.
-
----
-
-## 5. Tom de Voz & Notificações
-
-Palavras da casa: **dupla, CT, campeonato, afinar, voar**.
-
-| Em vez de | Selye Areia diz |
-| --- | --- |
-| Prontidão 42% | Hoje pega leve |
-| Carga elevada | Semana puxada |
-| Você perdeu sua sequência | Bora retomar? Seu plano já se ajustou |
-| Taper | Hora de afinar |
-| Usuários da equipe | Sua turma |
-
-- **Notificações automáticas:** máximo de **1 por dia**, silêncio das **22h às 7h**.
-- **Momentos:** antes do treino (`"15 min de ombro antes da quadra?"`), dupla (`"Rafa fez o treino. Falta o seu."`), marco (`"Faltam 14 dias. Começa a afinar."`), depois do jogo (`"Como foi? Registra em 20 segundos."`).
-- **Chat/CT:** notifica apenas em aviso do professor (e menção quando a Resenha entrar).
-- **Segurança:** notificação da dupla pode ser desligada em **Eu → Ajustes**, e nenhuma notificação mostra dor na tela bloqueada.
+O professor do CT segue apenas com publicação no Mural (`Treino`, `Aviso`, `Desafio`) sem editar o plano individual dos alunos.
 
 ---
 
-## 6. Mapeamento Técnico (Zero DDL Destrutivo)
+## 5. Turma como Rede Social (WhatsApp + Telegram + GymRats + X)
 
-As novas capacidades de areia operam integralmente sobre as 51 tabelas Drizzle já migradas (`0000`–`0005`), sem alterar colunas existentes:
-
-| Objeto Selye Areia | Tabela existente | Detalhe |
-| --- | --- | --- |
-| Campeonato & rotina CT | `planning_goals` | `mode = "competition"`, metadata tipada `areia_v1` em `notes` |
-| Check-in & dor privada | `body_metrics` | `metricType = "areia_checkin"`, `visibility = "private"` |
-| Dupla & CT | `teams`, `team_memberships`, `team_invitations` | Slugs `dupla-*` (máx. 2) e `ct-*` |
-| Mural, reações, segurança | `posts`, `reactions`, `user_blocks`, `moderation_reports` | `ct_workout`, `ct_notice`, `ct_challenge`; reações `bora`, `voou`, `tamo_junto` |
-| Salto (`g·t²/8`) | `athlete_kpi_measurements` | `kpiKey = "cmj_height_cm"`, vídeo processado localmente |
-| Diário de jogo (20s) | `workout_sessions`, `activity_events` | `sessionArchetypeCode = "sand_match"` |
-| Preferência de aviso dupla | `notification_preferences` | `category = "dupla"`, `channelPush` |
-
-### Módulos principais
-- Domínio puro + TDD (`src/core/areia/`): `types.ts`, `championship-planner.ts`, `daily-prescription.ts`, `jump-calculator.ts`, `sand-voice.ts`, `sand-notifications.ts`.
-- Server Actions (`src/actions/`): `areia-types.ts`, `areia-plan.ts`, `areia-dupla.ts`, `areia-turma.ts`, `areia-eu.ts`.
-- UI (`src/components/areia/`): `areia-onboarding-wizard.tsx`, `areia-hoje-view.tsx`, `areia-plano-view.tsx`, `areia-turma-view.tsx`, `areia-eu-view.tsx`, `jump-analyzer-card.tsx`.
+- **Feed:** posts com foto comprimida no cliente, anexo de treino/jogo concluído, reações (`"Bora!"`, `"Voou"`, `"Tamo junto"`), comentários inline (`comments`) e botão **Compartilhar fora** (Card PNG `1080×1080` via `navigator.share` / download para WhatsApp, Instagram, Telegram e X).
+- **Resenha:** chat por sala (CT, Grupo de Amigos ou Dupla) com bolhas e aviso fixado do professor no topo.
+- **Ranking:** placar semanal estilo GymRats ordenado por dias ativos na semana, treinos e minutos.
+- **Segurança:** denúncia (`moderation_reports`) e bloqueio bidirecional (`user_blocks`) desde o dia 1.

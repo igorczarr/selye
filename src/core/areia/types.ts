@@ -2,6 +2,20 @@ export type SandSportCode = "footvolley" | "beach_volleyball";
 
 export type ChampionshipPriority = "principal" | "preparatorio";
 
+export type AthleteLevelCode =
+  | "iniciante"
+  | "intermediario"
+  | "avancado"
+  | "competitivo";
+
+export type PlanFocusCode =
+  | "salto_explosao"
+  | "forca_prevencao"
+  | "resistencia_torneio"
+  | "equilibrado";
+
+export type SessionDurationOption = 20 | 30 | 45 | 60;
+
 export type ChampionshipPhaseCode =
   | "base"
   | "potencia"
@@ -10,7 +24,18 @@ export type ChampionshipPhaseCode =
   | "campeonato"
   | "pos_campeonato";
 
-export type PainRegion = "ombro" | "lombar" | "quadril_coxa" | "joelho";
+export type PainRegion =
+  | "ombro"
+  | "cotovelo_punho"
+  | "pescoco_trapezio"
+  | "lombar"
+  | "core_abdomen"
+  | "quadril_coxa"
+  | "posterior_coxa"
+  | "anterior_coxa"
+  | "joelho"
+  | "panturrilha"
+  | "tornozelo_pe";
 
 export type PainSeverity = 0 | 1 | 2;
 
@@ -32,11 +57,52 @@ export type CourtReactionCode = "bora" | "voou" | "tamo_junto";
 
 export type CtPostKind = "ct_workout" | "ct_notice" | "ct_challenge";
 
+export type TurmaPostKind =
+  | "activity_checkin"
+  | "social_post"
+  | CtPostKind
+  | "group_chat";
+
+export const ALL_PAIN_REGIONS: readonly PainRegion[] = [
+  "ombro",
+  "cotovelo_punho",
+  "pescoco_trapezio",
+  "lombar",
+  "core_abdomen",
+  "quadril_coxa",
+  "posterior_coxa",
+  "anterior_coxa",
+  "joelho",
+  "panturrilha",
+  "tornozelo_pe",
+] as const;
+
+export const PAIN_REGION_GROUPS: readonly {
+  id: "superiores" | "tronco" | "inferiores";
+  labelPt: string;
+  regions: readonly PainRegion[];
+}[] = [
+  { id: "superiores", labelPt: "Superiores", regions: ["ombro", "cotovelo_punho", "pescoco_trapezio"] },
+  { id: "tronco", labelPt: "Tronco", regions: ["lombar", "core_abdomen"] },
+  {
+    id: "inferiores",
+    labelPt: "Inferiores",
+    regions: ["quadril_coxa", "posterior_coxa", "anterior_coxa", "joelho", "panturrilha", "tornozelo_pe"],
+  },
+] as const;
+
 export const EMPTY_PAIN_MAP: AreiaPainMap = {
   ombro: 0,
+  cotovelo_punho: 0,
+  pescoco_trapezio: 0,
   lombar: 0,
+  core_abdomen: 0,
   quadril_coxa: 0,
+  posterior_coxa: 0,
+  anterior_coxa: 0,
   joelho: 0,
+  panturrilha: 0,
+  tornozelo_pe: 0,
 };
 
 export const SAND_SPORT_LABELS: Record<SandSportCode, string> = {
@@ -44,11 +110,32 @@ export const SAND_SPORT_LABELS: Record<SandSportCode, string> = {
   beach_volleyball: "Vôlei de Praia",
 };
 
+export const ATHLETE_LEVEL_LABELS: Record<AthleteLevelCode, string> = {
+  iniciante: "Iniciante",
+  intermediario: "Intermediário",
+  avancado: "Avançado",
+  competitivo: "Competitivo",
+};
+
+export const PLAN_FOCUS_LABELS: Record<PlanFocusCode, string> = {
+  equilibrado: "Equilibrado",
+  salto_explosao: "Salto e explosão",
+  forca_prevencao: "Força e base",
+  resistencia_torneio: "Resistência de torneio",
+};
+
 export const PAIN_REGION_LABELS: Record<PainRegion, string> = {
   ombro: "Ombro",
+  cotovelo_punho: "Cotovelo / Punho",
+  pescoco_trapezio: "Pescoço / Trapézio",
   lombar: "Lombar",
-  quadril_coxa: "Quadril / Coxa",
+  core_abdomen: "Core / Abdômen",
+  quadril_coxa: "Quadril / Adutor",
+  posterior_coxa: "Posterior de coxa",
+  anterior_coxa: "Anterior de coxa",
   joelho: "Joelho",
+  panturrilha: "Panturrilha",
+  tornozelo_pe: "Tornozelo / Pé",
 };
 
 export const COURT_REACTION_LABELS: Record<CourtReactionCode, string> = {
@@ -63,143 +150,70 @@ export const CT_POST_KIND_LABELS: Record<CtPostKind, string> = {
   ct_challenge: "Desafio",
 };
 
+export interface ProgressiveExerciseStep {
+  id: string;
+  namePt: string;
+  prescriptionPt: string;
+  cuePt: string;
+  progressionPt: string;
+}
+
 export interface AreiaGoalMetadata {
   schema: "areia_v1";
   sandSport: SandSportCode;
+  sandSports?: SandSportCode[];
   priority: ChampionshipPriority;
-  ctDays: number[]; // 0=Dom .. 6=Sáb
-  physicalDays: number[]; // 0=Dom .. 6=Sáb
+  ctDays: number[];
+  physicalDays: number[];
   ctName?: string;
+  athleteLevel?: AthleteLevelCode;
+  focus?: PlanFocusCode;
+  sessionDurationMin?: SessionDurationOption;
+  targetJumpCm?: number | null;
+  customNotes?: string;
+  dayRoutineMap?: Record<string, string>;
+  dayCustomLabels?: Record<string, string>;
 }
 
 export interface AreiaCheckinPayload {
   schema: "areia_checkin_v1";
-  localDate: string; // YYYY-MM-DD
-  sleep: 1 | 2 | 3; // 1=Ruim, 2=Ok, 3=Zerado
-  body: 1 | 2 | 3; // 1=Travado, 2=Ok, 3=Solto
+  localDate: string;
+  sleep: number;
+  energy: number;
+  body: number;
+  focus: number;
   painMap: AreiaPainMap;
   painImpact: PainImpact;
+  painNote?: string;
   adjustedWorkout: boolean;
+}
+
+export interface MatchParticipantRef {
+  name: string;
+  userId?: string;
+  username?: string;
 }
 
 export interface AreiaMatchNotesPayload {
   schema: "areia_match_v1";
+  mode?: "match" | "baba";
   sandSport: SandSportCode;
   partnerName?: string;
+  partnerUserId?: string;
+  partnerUsername?: string;
+  opponents?: MatchParticipantRef[];
   outcome: "win" | "loss" | "rachao";
   scoreText?: string;
+  gamesPlayedCount?: number;
+  locationName?: string;
   durationMinutes: number;
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function clampJsDayList(raw: unknown): number[] {
-  if (!Array.isArray(raw)) return [];
-  const valid = new Set<number>();
-  for (const item of raw) {
-    if (typeof item === "number" && Number.isInteger(item) && item >= 0 && item <= 6) {
-      valid.add(item);
-    }
-  }
-  return Array.from(valid).sort((a, b) => a - b);
-}
-
-function toSeverity(value: unknown): PainSeverity {
-  if (value === 2) return 2;
-  if (value === 1) return 1;
-  return 0;
-}
-
-export function serializeAreiaGoalMetadata(meta: AreiaGoalMetadata): string {
-  return JSON.stringify(meta);
-}
-
-export function parseAreiaGoalMetadata(raw: string | null | undefined): AreiaGoalMetadata | null {
-  if (!raw) return null;
-  try {
-    const parsed: unknown = JSON.parse(raw);
-    if (!isRecord(parsed) || parsed.schema !== "areia_v1") return null;
-    const sandSport: SandSportCode =
-      parsed.sandSport === "footvolley" ? "footvolley" : "beach_volleyball";
-    const priority: ChampionshipPriority =
-      parsed.priority === "preparatorio" ? "preparatorio" : "principal";
-    return {
-      schema: "areia_v1",
-      sandSport,
-      priority,
-      ctDays: clampJsDayList(parsed.ctDays),
-      physicalDays: clampJsDayList(parsed.physicalDays),
-      ctName: typeof parsed.ctName === "string" ? parsed.ctName : undefined,
-    };
-  } catch {
-    return null;
-  }
-}
-
-export function serializeAreiaCheckinNotes(payload: AreiaCheckinPayload): string {
-  return JSON.stringify(payload);
-}
-
-export function parseAreiaCheckinNotes(raw: string | null | undefined): AreiaCheckinPayload | null {
-  if (!raw) return null;
-  try {
-    const parsed: unknown = JSON.parse(raw);
-    if (!isRecord(parsed) || parsed.schema !== "areia_checkin_v1") return null;
-    const rawPain = isRecord(parsed.painMap) ? parsed.painMap : {};
-    const sleep = parsed.sleep === 1 || parsed.sleep === 2 ? parsed.sleep : 3;
-    const body = parsed.body === 1 || parsed.body === 2 ? parsed.body : 3;
-    const painImpact: PainImpact =
-      parsed.painImpact === "stopped" ||
-      parsed.painImpact === "affected_training" ||
-      parsed.painImpact === "discomfort"
-        ? parsed.painImpact
-        : "none";
-    return {
-      schema: "areia_checkin_v1",
-      localDate: typeof parsed.localDate === "string" ? parsed.localDate : "",
-      sleep,
-      body,
-      painMap: {
-        ombro: toSeverity(rawPain.ombro),
-        lombar: toSeverity(rawPain.lombar),
-        quadril_coxa: toSeverity(rawPain.quadril_coxa),
-        joelho: toSeverity(rawPain.joelho),
-      },
-      painImpact,
-      adjustedWorkout: parsed.adjustedWorkout === true,
-    };
-  } catch {
-    return null;
-  }
-}
-
-export function serializeAreiaMatchNotes(payload: AreiaMatchNotesPayload): string {
-  return JSON.stringify(payload);
-}
-
-export function parseAreiaMatchNotes(raw: string | null | undefined): AreiaMatchNotesPayload | null {
-  if (!raw) return null;
-  try {
-    const parsed: unknown = JSON.parse(raw);
-    if (!isRecord(parsed) || parsed.schema !== "areia_match_v1") return null;
-    const sandSport: SandSportCode =
-      parsed.sandSport === "footvolley" ? "footvolley" : "beach_volleyball";
-    const outcome: AreiaMatchNotesPayload["outcome"] =
-      parsed.outcome === "win" || parsed.outcome === "loss" ? parsed.outcome : "rachao";
-    return {
-      schema: "areia_match_v1",
-      sandSport,
-      partnerName: typeof parsed.partnerName === "string" ? parsed.partnerName : undefined,
-      outcome,
-      scoreText: typeof parsed.scoreText === "string" ? parsed.scoreText : undefined,
-      durationMinutes:
-        typeof parsed.durationMinutes === "number" && Number.isFinite(parsed.durationMinutes)
-          ? Math.max(5, Math.round(parsed.durationMinutes))
-          : 45,
-    };
-  } catch {
-    return null;
-  }
-}
+export {
+  serializeAreiaGoalMetadata,
+  parseAreiaGoalMetadata,
+  serializeAreiaCheckinNotes,
+  parseAreiaCheckinNotes,
+  serializeAreiaMatchNotes,
+  parseAreiaMatchNotes,
+} from "./serializers";

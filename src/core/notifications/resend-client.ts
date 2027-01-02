@@ -252,6 +252,14 @@ export function buildSelyeEmailHtml(input: SelyeEmailTemplateInput): {
 export async function sendResendEmail(
   input: SendResendEmailInput
 ): Promise<SendResendEmailResult> {
+  // Modo push-only ativo: não envia e-mails transacionais a menos que explicitamente reabilitado
+  if (process.env.SELYE_ENABLE_EMAIL !== "true") {
+    return {
+      ok: false,
+      skippedReason: "Envio por e-mail desativado (modo push-only).",
+    };
+  }
+
   const apiKey = process.env.RESEND_API_KEY || "";
   const domain = process.env.RESEND_FROM_DOMAIN || "selye.vrtice.com.br";
   const fromAddress =
@@ -280,6 +288,7 @@ export async function sendResendEmail(
   try {
     const response = await fetch("https://api.resend.com/emails", {
       method: "POST",
+      signal: AbortSignal.timeout(10000),
       headers: {
         Authorization: `Bearer ${apiKey}`,
         "Content-Type": "application/json",
@@ -311,11 +320,11 @@ export async function sendResendEmail(
       ok: true,
       id: data?.id,
     };
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error("[Resend API] Exceção de rede:", err);
     return {
       ok: false,
-      error: err?.message || "Falha de conexão com a API da Resend.",
+      error: err instanceof Error ? err.message : "Falha de conexão com a API da Resend.",
     };
   }
 }
