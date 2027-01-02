@@ -18,8 +18,10 @@
 - [ADR-03] Professor do CT publica treino/aviso/desafio no Mural sem editar o plano individual dos alunos.
 - [ADR-04] Dores especificas (11 regioes) sao opcionais, nao restritivas e estritamente privadas.
 - [ADR-05] Execucao nativa de fichas (`WorkoutRunner`), habitos (`DailyHabitsWidget`) e streak anual (`X/365`) preservados no centro de **Hoje**.
+- [ADR-06] Conta & Notificacoes: `Ajustes`, `Habitos` e `Notificacoes` (push-only, sem e-mail) vivem em abas dedicadas do Manage Account (`SelyeUserButton` / `UserButton.UserProfilePage`), com pontinho de nao lidas no avatar e apenas o numero de dias ativos no topo.
+- [ADR-07] Alinhamento Plano <-> Fichas: fonte unica bidirecional entre `dayRoutineMap` e `workout_templates.dayOfWeek`; o checklist de **Hoje** reflete exatamente os exercicios da ficha vinculada ao dia.
 
 ## 4. Invariantes Inegociaveis
 - **Dor privada:** `painMap`, `painImpact` e `painNote` nunca vazam para dupla, Feed, Resenha, Ranking ou cards compartilhados.
-- **Notificacoes:** max. 1 automatica/dia, silencio 22h–7h, zero mencao a dor na tela bloqueada.
+- **Notificacoes:** push-only (zero envio por e-mail salvo `SELYE_ENABLE_EMAIL==="true"`), max. 1 automatica/dia, silencio 22h–7h, zero mencao a dor na tela bloqueada.
 - **Limite etico:** nunca prometer evitar lesao ou diagnosticar; prazos sao ponto de partida para revisao profissional.

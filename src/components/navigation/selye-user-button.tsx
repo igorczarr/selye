@@ -3,11 +3,12 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { UserButton } from "@clerk/nextjs";
-import { Bell, HeartPulse, Moon, SlidersHorizontal, Sun, User, Users } from "lucide-react";
+import { Bell, HeartPulse, Moon, SlidersHorizontal, Sun, TrendingUp, User, Users } from "lucide-react";
 import { getCleanNotificationsFeed } from "@/actions/areia-notifications";
 import { AccountSettingsPanel } from "@/components/areia/account-settings-panel";
 import { AccountHabitsPanel } from "@/components/areia/account-habits-panel";
 import { AccountNotificationsPanel } from "@/components/areia/account-notifications-panel";
+import { AccountProgressPanel } from "@/components/areia/account-progress-panel";
 
 export function SelyeUserButton({
   theme,
@@ -68,6 +69,14 @@ export function SelyeUserButton({
         </UserButton.UserProfilePage>
 
         <UserButton.UserProfilePage
+          label="Progresso"
+          labelIcon={<TrendingUp size={14} />}
+          url="progresso"
+        >
+          <AccountProgressPanel />
+        </UserButton.UserProfilePage>
+
+        <UserButton.UserProfilePage
           label="Hábitos"
           labelIcon={<HeartPulse size={14} />}
           url="habitos"
@@ -77,7 +86,7 @@ export function SelyeUserButton({
 
         <UserButton.MenuItems>
           <UserButton.Action
-            label="Meu progresso"
+            label="Meu perfil"
             labelIcon={<User size={14} className="text-accent-text" />}
             onClick={() => router.push("/perfil")}
           />

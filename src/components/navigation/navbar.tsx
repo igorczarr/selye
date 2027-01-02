@@ -212,7 +212,7 @@ export function Navbar() {
       <MobileTopBar
         activeSession={snapshot?.activeSession}
         activeDaysInYear={snapshot?.activeDaysInYear ?? 0}
-        routines={snapshot?.routines ?? []}
+        todayWorkout={snapshot?.todayWorkout ?? null}
       />
 
       {/* Desktop (>=1024px): Top Bar enxuta */}

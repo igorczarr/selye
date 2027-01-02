@@ -8,6 +8,7 @@ import {
   Check,
   ChevronDown,
   ChevronUp,
+  ClipboardCheck,
   Clock,
   Copy,
   Flame,
@@ -66,6 +67,7 @@ export function AreiaHojeView({
 }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
+  const [checkinOpen, setCheckinOpen] = useState(false);
   const [quickFinishOpen, setQuickFinishOpen] = useState(false);
   const [isRhythmExpanded, setIsRhythmExpanded] = useState(true);
   const [rpe, setRpe] = useState(7);
@@ -75,21 +77,31 @@ export function AreiaHojeView({
 
   const firstName = data.userName.trim().split(/\s+/)[0] || "Atleta";
   const prescription = data.todayPrescription;
+  const tasks = data.todayDailyTasks;
   const days = data.roadmap.daysUntil;
   const baseDoneSet = new Set(data.todayCompletedExerciseKeys);
 
-  const isExerciseDone = (id: string) =>
-    typeof optimisticDone[id] === "boolean" ? optimisticDone[id] : baseDoneSet.has(id);
+  const isTaskDone = (taskId: string, autoCompleted?: boolean) => {
+    if (autoCompleted) return true;
+    return typeof optimisticDone[taskId] === "boolean"
+      ? optimisticDone[taskId]
+      : baseDoneSet.has(taskId);
+  };
 
-  const doneCount = prescription.exercises.filter((ex) => isExerciseDone(ex.id)).length;
-  const totalEx = prescription.exercises.length;
-  const progressPct = totalEx > 0 ? Math.round((doneCount / totalEx) * 100) : 0;
+  const doneCount = tasks.filter((t) => isTaskDone(t.id, t.autoCompleted)).length;
+  const totalTasks = tasks.length;
+  const progressPct = totalTasks > 0 ? Math.round((doneCount / totalTasks) * 100) : 0;
 
-  const handleToggleExercise = (id: string, title: string) => {
-    const next = !isExerciseDone(id);
-    setOptimisticDone((prev) => ({ ...prev, [id]: next }));
+  const handleTaskPress = (taskId: string, title: string, category: string, autoCompleted?: boolean) => {
+    if (category === "checkin" && !data.todayCheckin) {
+      setCheckinOpen(true);
+      return;
+    }
+    if (autoCompleted) return;
+    const next = !isTaskDone(taskId, autoCompleted);
+    setOptimisticDone((prev) => ({ ...prev, [taskId]: next }));
     startTransition(async () => {
-      await togglePlanChecklistExercise({ exerciseKey: id, title });
+      await togglePlanChecklistExercise({ exerciseKey: taskId, title });
       router.refresh();
     });
   };
@@ -103,6 +115,13 @@ export function AreiaHojeView({
         adjustedByPain: prescription.adjustedByPain,
       });
       setQuickFinishOpen(false);
+      router.refresh();
+    });
+  };
+
+  const handleStartTodayWorkout = () => {
+    startTransition(async () => {
+      await startWorkout(prescription.titlePt, data.todayLinkedRoutineId ?? undefined);
       router.refresh();
     });
   };
@@ -132,14 +151,6 @@ export function AreiaHojeView({
     });
   };
 
-  const handleStartLinkedRoutine = () => {
-    if (!data.todayLinkedRoutineId) return;
-    startTransition(async () => {
-      await startWorkout(prescription.titlePt, data.todayLinkedRoutineId!);
-      router.refresh();
-    });
-  };
-
   return (
     <div className="flex flex-col gap-4 sm:gap-5 max-w-3xl mx-auto">
       <header className="flex flex-wrap items-start justify-between gap-3">
@@ -152,16 +163,46 @@ export function AreiaHojeView({
           </p>
         </div>
 
-        <Link
-          href={data.championship ? "/plano" : "/onboarding"}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-lima/50 bg-lima/15 text-xs font-semibold text-foreground shrink-0"
-        >
-          <Trophy size={13} className="text-accent-text" />
-          <span className="t-data">
-            {data.championship ? (days > 0 ? `${days}d` : days === 0 ? "Hoje" : "Pós") : "Meta"}
-          </span>
-        </Link>
+        {/* Check-in intuitivo ao lado do botão de Meta */}
+        <div className="flex items-center gap-2 shrink-0 flex-wrap">
+          <button
+            type="button"
+            onClick={() => setCheckinOpen(true)}
+            aria-label={data.todayCheckin ? "Ajustar check-in de hoje" : "Fazer check-in diário"}
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer active:scale-95 ${
+              data.todayCheckin
+                ? "border border-emerald-500/40 bg-emerald-500/12 text-foreground"
+                : "bg-lima text-grafite shadow-sm hover:brightness-105"
+            }`}
+          >
+            {data.todayCheckin ? (
+              <Check size={13} strokeWidth={2.8} className="text-emerald-600 dark:text-emerald-400" />
+            ) : (
+              <>
+                <span className="w-2 h-2 rounded-full bg-grafite/70 animate-pulse" />
+                <ClipboardCheck size={13} strokeWidth={2.4} />
+              </>
+            )}
+            <span>{data.todayCheckin ? "Check-in feito" : "Fazer check-in"}</span>
+          </button>
+
+          <Link
+            href={data.championship ? "/plano" : "/onboarding"}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-lima/50 bg-lima/15 text-xs font-semibold text-foreground shrink-0"
+          >
+            <Trophy size={13} className="text-accent-text" />
+            <span className="t-data">
+              {data.championship ? (days > 0 ? `${days}d` : days === 0 ? "Hoje" : "Pós") : "Meta"}
+            </span>
+          </Link>
+        </div>
       </header>
+
+      {prescription.adjustmentReasonPt && (
+        <p className="rounded-2xl border border-amber-400/35 bg-amber-400/10 px-3.5 py-2 text-xs text-foreground">
+          {prescription.adjustmentReasonPt} (Você decide se segue ou adapta.)
+        </p>
+      )}
 
       {!data.onboardingCompleted && (
         <Link href="/onboarding" className="card px-4 py-3 border-lima/50 bg-lima/10 flex items-center justify-between gap-3">
@@ -170,12 +211,29 @@ export function AreiaHojeView({
         </Link>
       )}
 
+      {/* Sheet do check-in sem card redundante */}
       <ProntoProGameCheckinCard
         todayCheckin={data.todayCheckin}
-        adjustmentReasonPt={prescription.adjustmentReasonPt}
+        open={checkinOpen}
+        onOpenChange={setCheckinOpen}
+        hideCard
       />
 
-      {/* Widget principal: Checklist progressivo com botão de reduzir/expandir */}
+      {/* Sessão ativa exibida SOMENTE se um treino já estiver em andamento */}
+      {Boolean(activeSession) && (
+        <section className="flex flex-col gap-2.5">
+          <h2 className="t-h3">Treino em andamento</h2>
+          <WorkoutRunner
+            initialSession={activeSession}
+            sessionExercises={activeSessionExercises}
+            todayCompletedSessions={todayCompletedSessions}
+            activeDaysInYear={data.consistency.activeDaysInYear}
+            routines={routines}
+          />
+        </section>
+      )}
+
+      {/* Widget de ritmo: Tarefas do dia (não a ficha completa) */}
       <section className="rounded-3xl p-4 sm:p-5 bg-noite text-osso border border-white/10 shadow-[var(--shadow-md)] flex flex-col gap-3.5">
         <div className="flex items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-lima min-w-0">
@@ -185,13 +243,13 @@ export function AreiaHojeView({
           <div className="flex items-center gap-2 shrink-0">
             <span className="inline-flex items-center gap-1 text-xs t-data text-nevoa">
               <Clock size={12} />
-              {prescription.durationMinutes} min · {doneCount}/{totalEx}
+              {doneCount}/{totalTasks}
             </span>
             <button
               type="button"
               onClick={() => setIsRhythmExpanded((prev) => !prev)}
               aria-expanded={isRhythmExpanded}
-              aria-label={isRhythmExpanded ? "Reduzir checklist de hoje" : "Expandir checklist de hoje"}
+              aria-label={isRhythmExpanded ? "Reduzir tarefas de hoje" : "Expandir tarefas de hoje"}
               className="h-7 px-2.5 rounded-full border border-white/15 bg-white/[0.06] hover:bg-white/[0.12] text-[11px] font-semibold text-osso inline-flex items-center gap-1 cursor-pointer transition-colors"
             >
               <span>{isRhythmExpanded ? "Reduzir" : "Expandir"}</span>
@@ -202,14 +260,16 @@ export function AreiaHojeView({
 
         <div>
           <h2 className="text-lg sm:text-xl font-bold tracking-tight text-white leading-snug">
-            {prescription.titlePt}
+            Tarefas de hoje
           </h2>
           {isRhythmExpanded && (
-            <p className="text-xs sm:text-sm text-nevoa mt-0.5">{prescription.subtitlePt}</p>
+            <p className="text-xs sm:text-sm text-nevoa mt-0.5">
+              Um passo de cada vez até {data.championship?.eventTitle ?? "o seu próximo game"}.
+            </p>
           )}
         </div>
 
-        {/* Barra de progresso do checklist */}
+        {/* Barra de progresso das tarefas do dia */}
         <div className="w-full h-2 rounded-full bg-white/12 overflow-hidden">
           <div
             className="h-full rounded-full bg-lima transition-all duration-300"
@@ -219,15 +279,14 @@ export function AreiaHojeView({
 
         {isRhythmExpanded && (
           <>
-            {/* Checklist progressivo clicável com dica e progressão clara */}
             <div className="flex flex-col gap-2">
-              {prescription.exercises.map((ex) => {
-                const done = isExerciseDone(ex.id);
+              {tasks.map((task) => {
+                const done = isTaskDone(task.id, task.autoCompleted);
                 return (
                   <button
-                    key={ex.id}
+                    key={task.id}
                     type="button"
-                    onClick={() => handleToggleExercise(ex.id, ex.namePt)}
+                    onClick={() => handleTaskPress(task.id, task.titlePt, task.category, task.autoCompleted)}
                     aria-pressed={done}
                     className={`w-full rounded-2xl border p-3 text-left flex items-start gap-3 transition-all cursor-pointer ${
                       done
@@ -243,16 +302,10 @@ export function AreiaHojeView({
                       <Check size={14} strokeWidth={3} />
                     </span>
                     <div className="min-w-0 flex-1">
-                      <div className="flex items-baseline justify-between gap-2 flex-wrap">
-                        <span className={`text-sm font-semibold ${done ? "text-lima line-through" : "text-white"}`}>
-                          {ex.namePt}
-                        </span>
-                        <span className="t-data text-[11px] text-nevoa shrink-0">
-                          {ex.prescriptionPt}
-                        </span>
-                      </div>
-                      <p className="text-[11px] text-nevoa mt-0.5">{ex.cuePt}</p>
-                      <p className="text-[10px] text-lima/80 mt-0.5">{ex.progressionPt}</p>
+                      <span className={`text-sm font-semibold block ${done ? "text-lima line-through" : "text-white"}`}>
+                        {task.titlePt}
+                      </span>
+                      <p className="text-[11px] text-nevoa mt-0.5">{task.subtitlePt}</p>
                     </div>
                   </button>
                 );
@@ -280,52 +333,33 @@ export function AreiaHojeView({
                   >
                     Fechar treino
                   </button>
-                  {data.todayLinkedRoutineId && !activeSession && (
+                  {!activeSession && (
                     <button
                       type="button"
-                      onClick={handleStartLinkedRoutine}
+                      onClick={handleStartTodayWorkout}
                       disabled={isPending}
                       className="h-9 px-3.5 rounded-full border border-white/20 bg-white/[0.06] hover:bg-white/[0.12] text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
                     >
                       <Play size={12} />
-                      <span>Abrir ficha</span>
+                      <span>Iniciar treino</span>
                     </button>
                   )}
                 </div>
               )}
               <Link href="/plano" className="text-xs font-semibold text-nevoa hover:text-white">
-                Personalizar plano →
+                Ver plano →
               </Link>
             </div>
           </>
         )}
       </section>
 
-      <section className="flex flex-col gap-3 pt-1">
-        <div className="flex items-center justify-between gap-3">
-          <h2 className="t-h2">Treino e fichas</h2>
-          <div className="flex items-center gap-2">
-            <Link href="/treinos" className="text-xs font-semibold text-muted hover:text-foreground">
-              Ver todas
-            </Link>
-            <Link href="/treinos/novo" className="btn btn-ghost h-9 px-3.5 rounded-full border border-line text-xs font-semibold">
-              + Nova ficha
-            </Link>
-          </div>
-        </div>
+      {/* Lista de hábitos opcional — controlada em Manage Account → Hábitos */}
+      {data.showDailyHabitsOnHome && healthyHabits.habits.length > 0 && (
+        <DailyHabitsWidget snapshot={healthyHabits} />
+      )}
 
-        <WorkoutRunner
-          initialSession={activeSession}
-          sessionExercises={activeSessionExercises}
-          todayCompletedSessions={todayCompletedSessions}
-          activeDaysInYear={data.consistency.activeDaysInYear}
-          routines={routines}
-        />
-      </section>
-
-      <DailyHabitsWidget snapshot={healthyHabits} />
-
-      {/* Card da dupla com interação via push divertido */}
+      {/* Card da dupla */}
       <section className="card p-4 sm:p-5 flex flex-col gap-3">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">

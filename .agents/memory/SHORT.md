@@ -2,22 +2,23 @@
 <!-- Teto rigoroso: 40 linhas | Sobrescreva a cada handoff -->
 
 ## Foco Atual
-- Validar em localhost os ajustes v4.3 (alinhamento Plano ↔ Fichas, notificações no avatar, botão `+` com Treino e fichas, widget de ritmo colapsável).
+- Validar em localhost os ajustes v4.4 (Home limpa, botão `+` só treino do dia, `Eu` estilo Facebook, `Turma` WhatsApp + Threads, `Progresso` e `Hábitos` opcionais no Manage Account).
 
 ## Concluido na Ultima Sessao
-- **Plano ↔ Fichas (sincronização bidirecional):** `loadRoutineQuickOptions` carrega exercícios reais ordenados; `syncRoutineTemplateDayOfWeek` mantém `workout_templates.dayOfWeek` e `dayRoutineMap` em sincronia; checklist de **Hoje** usa exatamente os exercícios da ficha vinculada (TDD 161/161).
-- **Notificações no avatar:** aba `Notificações` dedicada em `SelyeUserButton` (`UserButton.UserProfilePage`) com pontinho de não lidas; `AccountNotificationsPanel` dispara evento `selye:notifications-updated`.
-- **Top bar & botão `+`:** antigo espaço do sino exibe apenas o contador limpo de dias ativos (`activeDaysInYear`); `0d · 0/365` removido do header de Hoje; botão `+` abre **Treino e fichas** no topo com início em 1 toque.
-- **Hoje & Plano:** card de ritmo ganhou **Reduzir / Expandir**, botão **`Fechar treino`** e atalho **`Abrir ficha`**; header de Plano simplificado para **`Seu plano`** + **`para {meta}`**; aba Minhas fichas mostra os dias vinculados e inicia treino direto.
+- **Home (`Hoje`):** `Treino e fichas` oculto (`WorkoutRunner` só aparece em sessão ativa); check-in intuitivo (`Fazer check-in` / `Check-in feito`) ao lado da Meta; widget de ritmo agora lista **Tarefas de hoje** (`daily-tasks.ts`, TDD 164/164); `DailyHabitsWidget` opcional controlado no Manage Account.
+- **Botão `+`:** exibe **apenas o treino do dia** (`todayWorkout`) para iniciar em 1 toque via `startWorkout`.
+- **Manage Account (`SelyeUserButton`):** adicionada aba **`Progresso`** (`AccountProgressPanel`: streak anual, salto, histórico físico); aba **`Hábitos`** ganhou toggle **"Mostrar lista de hábitos na tela Hoje"** (default oculto).
+- **Aba `Eu` (`/perfil`):** refeita estilo **perfil do Facebook** (capa, avatar, stats, compositor de publicações, faixa de parcerias, timeline da comunidade e abas `Publicações | Jogos | Parcerias`; `GamesDiaryTab` permite publicar tanto Partida quanto Baba).
+- **Aba `Turma` (`/turma`):** lista estilo **WhatsApp** (busca, filtros, preview, contador) abrindo cada conversa em **fios estilo Slack / X / Threads** (`TurmaThreadRoom` com reações e respostas encadeadas).
 
 ## Arquivos em Jogo
-- `src/actions/{areia-types,areia-routines-helper,areia-plan}.ts`
-- `src/core/areia/{daily-prescription,championship-planner.test}.ts`
-- `src/components/areia/{account-notifications-panel,areia-hoje-view,areia-plano-view}.tsx`
-- `src/components/navigation/{selye-user-button,mobile-top-bar,navbar}.tsx`
+- `src/core/areia/{daily-tasks,daily-tasks.test}.ts`
+- `src/actions/{areia-types,areia-settings,areia-plan,areia-eu,areia-social-types,areia-social,search}.ts`
+- `src/components/areia/{account-progress-panel,account-habits-panel,pronto-pro-game-checkin,areia-hoje-view,games-diary-tab,eu-profile-feed,areia-eu-view,turma-thread-room,areia-turma-view}.tsx`
+- `src/components/navigation/{selye-user-button,mobile-top-bar,navbar}.tsx`, `src/app/perfil/page.tsx`
 
 ## Status de Verificacao
 - Executando `npm test`, `npx tsc --noEmit`, `agy-audit --changed --strict`, `npm run build` e `agy-skeleton`.
 
 ## Proximo Passo Atomico
-- Testar manualmente em localhost o botão `+`, o pontinho/aba `Notificações` na conta, o toggle Reduzir/Expandir e o vínculo Plano ↔ Fichas.
+- Testar manualmente em localhost as 4 abas e o Manage Account após build verde.

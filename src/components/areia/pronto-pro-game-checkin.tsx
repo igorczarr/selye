@@ -26,12 +26,23 @@ const DIMENSIONS = [
 export function ProntoProGameCheckinCard({
   todayCheckin,
   adjustmentReasonPt,
+  open: controlledOpen,
+  onOpenChange,
+  hideCard = false,
 }: {
   todayCheckin: AreiaCheckinPayload | null;
   adjustmentReasonPt?: string | null;
+  open?: boolean;
+  onOpenChange?: (next: boolean) => void;
+  hideCard?: boolean;
 }) {
   const router = useRouter();
-  const [open, setOpen] = useState(false);
+  const [internalOpen, setInternalOpen] = useState(false);
+  const open = typeof controlledOpen === "boolean" ? controlledOpen : internalOpen;
+  const setOpen = (next: boolean) => {
+    if (onOpenChange) onOpenChange(next);
+    else setInternalOpen(next);
+  };
   const [isPending, startTransition] = useTransition();
 
   const [sleep, setSleep] = useState<number>(todayCheckin?.sleep ?? 4);
@@ -84,37 +95,39 @@ export function ProntoProGameCheckinCard({
 
   return (
     <>
-      <section className="card p-4 sm:p-5 flex flex-col gap-3">
-        <div className="flex items-center justify-between gap-3">
-          <div className="min-w-0">
-            <h2 className="text-sm font-bold text-foreground">
-              {todayCheckin ? "Check-in de hoje feito" : "Pronto pro game?"}
-            </h2>
-            <p className="text-xs text-muted mt-0.5 flex items-center gap-1.5">
-              <Activity size={13} className="text-accent-text shrink-0" />
-              <span className="truncate">
-                {todayCheckin
-                  ? `Sono ${todayCheckin.sleep} · Energia ${todayCheckin.energy} · Corpo ${todayCheckin.body} · Foco ${todayCheckin.focus}`
-                  : "Check-in diário · histórico físico opcional"}
-              </span>
-            </p>
+      {!hideCard && (
+        <section className="card p-4 sm:p-5 flex flex-col gap-3">
+          <div className="flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <h2 className="text-sm font-bold text-foreground">
+                {todayCheckin ? "Check-in de hoje feito" : "Pronto pro game?"}
+              </h2>
+              <p className="text-xs text-muted mt-0.5 flex items-center gap-1.5">
+                <Activity size={13} className="text-accent-text shrink-0" />
+                <span className="truncate">
+                  {todayCheckin
+                    ? `Sono ${todayCheckin.sleep} · Energia ${todayCheckin.energy} · Corpo ${todayCheckin.body} · Foco ${todayCheckin.focus}`
+                    : "Check-in diário · histórico físico opcional"}
+                </span>
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setOpen(true)}
+              className="btn btn-primary h-10 px-4 rounded-full text-xs font-semibold shrink-0"
+            >
+              {todayCheckin ? "Ajustar" : "Check-in"}
+            </button>
           </div>
 
-          <button
-            type="button"
-            onClick={() => setOpen(true)}
-            className="btn btn-primary h-10 px-4 rounded-full text-xs font-semibold shrink-0"
-          >
-            {todayCheckin ? "Ajustar" : "Check-in"}
-          </button>
-        </div>
-
-        {adjustmentReasonPt && (
-          <p className="rounded-xl border border-amber-400/35 bg-amber-400/10 px-3 py-2 text-xs text-foreground">
-            {adjustmentReasonPt} (Você decide se segue sua ficha ou adapta.)
-          </p>
-        )}
-      </section>
+          {adjustmentReasonPt && (
+            <p className="rounded-xl border border-amber-400/35 bg-amber-400/10 px-3 py-2 text-xs text-foreground">
+              {adjustmentReasonPt} (Você decide se segue sua ficha ou adapta.)
+            </p>
+          )}
+        </section>
+      )}
 
       <MobileBottomSheet
         open={open}

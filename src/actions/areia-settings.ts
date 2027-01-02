@@ -24,10 +24,25 @@ export interface AccountSettingsSnapshot {
   duplaNotificationsEnabled: boolean;
   championshipRemindersEnabled: boolean;
   ctNoticesEnabled: boolean;
+  showDailyHabitsOnHome: boolean;
   isProfilePrivate: boolean;
   weeklyGoalDays: number;
   physicalHistory: PrivatePainHistoryItem[];
   healthyHabits: HealthyHabitsSnapshot;
+}
+
+export async function getShowDailyHabitsOnHome(userId: string): Promise<boolean> {
+  const [row] = await db
+    .select({ channelInApp: schema.notificationPreferences.channelInApp })
+    .from(schema.notificationPreferences)
+    .where(
+      and(
+        eq(schema.notificationPreferences.userId, userId),
+        eq(schema.notificationPreferences.category, "home_habits")
+      )
+    )
+    .limit(1);
+  return row?.channelInApp ?? false;
 }
 
 export async function getAccountSettingsSnapshot(): Promise<AccountSettingsSnapshot> {
@@ -51,6 +66,7 @@ export async function getAccountSettingsSnapshot(): Promise<AccountSettingsSnaps
         .select({
           category: schema.notificationPreferences.category,
           channelPush: schema.notificationPreferences.channelPush,
+          channelInApp: schema.notificationPreferences.channelInApp,
         })
         .from(schema.notificationPreferences)
         .where(eq(schema.notificationPreferences.userId, user.id)),
@@ -86,6 +102,8 @@ export async function getAccountSettingsSnapshot(): Promise<AccountSettingsSnaps
       : [meta?.sandSport ?? "beach_volleyball"];
 
   const prefMap = new Map(prefRows.map((p) => [p.category, p.channelPush]));
+  const showDailyHabitsOnHome =
+    prefRows.find((p) => p.category === "home_habits")?.channelInApp ?? false;
 
   const physicalHistory: PrivatePainHistoryItem[] = [];
   for (const row of checkinRows) {
@@ -113,6 +131,7 @@ export async function getAccountSettingsSnapshot(): Promise<AccountSettingsSnaps
     duplaNotificationsEnabled: prefMap.get("dupla") ?? true,
     championshipRemindersEnabled: prefMap.get("training") ?? true,
     ctNoticesEnabled: prefMap.get("team") ?? true,
+    showDailyHabitsOnHome,
     isProfilePrivate: profileRows[0]?.isPrivate ?? false,
     weeklyGoalDays: weeklyGoalRows[0]?.targetDaysPerWeek ?? 3,
     physicalHistory: physicalHistory.slice(0, 10),
@@ -120,10 +139,10 @@ export async function getAccountSettingsSnapshot(): Promise<AccountSettingsSnaps
   };
 }
 
-async function upsertPushPreference(
+async function upsertNotificationPref(
   userId: string,
-  category: "dupla" | "training" | "team",
-  enabled: boolean
+  category: "dupla" | "training" | "team" | "home_habits",
+  opts: { push?: boolean; inApp?: boolean }
 ) {
   const [existing] = await db
     .select({ id: schema.notificationPreferences.id })
@@ -139,14 +158,19 @@ async function upsertPushPreference(
   if (existing) {
     await db
       .update(schema.notificationPreferences)
-      .set({ channelPush: enabled, channelEmail: false, updatedAt: new Date() })
+      .set({
+        ...(typeof opts.push === "boolean" ? { channelPush: opts.push } : {}),
+        ...(typeof opts.inApp === "boolean" ? { channelInApp: opts.inApp } : {}),
+        channelEmail: false,
+        updatedAt: new Date(),
+      })
       .where(eq(schema.notificationPreferences.id, existing.id));
   } else {
     await db.insert(schema.notificationPreferences).values({
       userId,
       category,
-      channelInApp: true,
-      channelPush: enabled,
+      channelInApp: opts.inApp ?? true,
+      channelPush: opts.push ?? false,
       channelEmail: false,
     });
   }
@@ -157,19 +181,23 @@ export async function updateAccountSettingsAction(input: {
   duplaNotificationsEnabled?: boolean;
   championshipRemindersEnabled?: boolean;
   ctNoticesEnabled?: boolean;
+  showDailyHabitsOnHome?: boolean;
   isProfilePrivate?: boolean;
   weeklyGoalDays?: number;
 }) {
   const user = await getOrCreateDemoUser();
 
   if (typeof input.duplaNotificationsEnabled === "boolean") {
-    await upsertPushPreference(user.id, "dupla", input.duplaNotificationsEnabled);
+    await upsertNotificationPref(user.id, "dupla", { push: input.duplaNotificationsEnabled });
   }
   if (typeof input.championshipRemindersEnabled === "boolean") {
-    await upsertPushPreference(user.id, "training", input.championshipRemindersEnabled);
+    await upsertNotificationPref(user.id, "training", { push: input.championshipRemindersEnabled });
   }
   if (typeof input.ctNoticesEnabled === "boolean") {
-    await upsertPushPreference(user.id, "team", input.ctNoticesEnabled);
+    await upsertNotificationPref(user.id, "team", { push: input.ctNoticesEnabled });
+  }
+  if (typeof input.showDailyHabitsOnHome === "boolean") {
+    await upsertNotificationPref(user.id, "home_habits", { inApp: input.showDailyHabitsOnHome, push: false });
   }
 
   if (typeof input.isProfilePrivate === "boolean") {

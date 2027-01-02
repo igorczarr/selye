@@ -113,6 +113,7 @@ export async function getAreiaEuSnapshot(): Promise<AreiaEuSnapshot> {
 
   return {
     userName: user.name,
+    userUsername: user.username ?? null,
     sandSport,
     sandSports,
     weeklyStreak: Math.max(streakRows[0]?.currentWeeklyStreak ?? 0, consistency.currentWeeklyStreak),

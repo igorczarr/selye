@@ -85,7 +85,7 @@ export function GamesDiaryTab({
         locationName: mode === "baba" ? locationName : undefined,
         durationMinutes,
         rpe,
-        shareToFeed: mode === "baba" ? shareToFeed : false,
+        shareToFeed,
       });
       setPartnerId("");
       setPartnerManual("");
@@ -201,6 +201,10 @@ export function GamesDiaryTab({
             </div>
 
             <input type="text" value={scoreText} onChange={(e) => setScoreText(e.target.value)} placeholder="Placar (ex.: 18x14)" className="h-10 px-3 rounded-xl border border-line bg-background text-base text-foreground t-data" />
+            <label className="flex items-center gap-2 text-xs font-medium text-foreground cursor-pointer">
+              <input type="checkbox" checked={shareToFeed} onChange={(e) => setShareToFeed(e.target.checked)} className="w-4 h-4 accent-lime-400" />
+              <span>Publicar resultado no perfil e na comunidade</span>
+            </label>
           </div>
         ) : (
           <div className="flex flex-col gap-2.5">

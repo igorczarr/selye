@@ -10,6 +10,8 @@ import { getOrCreateDemoUser } from "./workout";
 import { getPartnerDuplaSummaryForUser, joinByInviteCode } from "./areia-dupla";
 import { getAnnualConsistencyForUser, syncUserStreakFromActivity } from "./areia-streak";
 import { loadRoutineQuickOptions, syncRoutineTemplateDayOfWeek } from "./areia-routines-helper";
+import { getShowDailyHabitsOnHome } from "./areia-settings";
+import { buildTodayDailyTasks } from "@/core/areia/daily-tasks";
 import { getLocalJsDay, getLocalTodayDateStr } from "@/lib/date";
 import {
   buildAreiaWeekSchedule,
@@ -41,26 +43,17 @@ export async function getAreiaHomeAndPlanSnapshot(): Promise<AreiaHomeAndPlanSna
   const todayStr = getLocalTodayDateStr();
   const todayJsDay = getLocalJsDay();
 
-  const [profileRows, goalRows, checkinRows, sessionRows, dailyCheckinKeysRows, dupla, consistency, userRoutines] =
+  const [profileRows, goalRows, checkinRows, sessionRows, dailyCheckinKeysRows, dupla, consistency, userRoutines, showDailyHabitsOnHome] =
     await Promise.all([
-      db.select({ onboardingCompletedAt: schema.profiles.onboardingCompletedAt }).from(schema.profiles)
-        .where(eq(schema.profiles.userId, user.id)).limit(1),
-      db.select().from(schema.planningGoals)
-        .where(and(eq(schema.planningGoals.userId, user.id), eq(schema.planningGoals.status, "active")))
-        .orderBy(desc(schema.planningGoals.updatedAt)).limit(3),
-      db.select({ notes: schema.bodyMetrics.notes }).from(schema.bodyMetrics)
-        .where(and(eq(schema.bodyMetrics.userId, user.id), eq(schema.bodyMetrics.metricType, "areia_checkin")))
-        .orderBy(desc(schema.bodyMetrics.recordedAt)).limit(5),
-      db.select({ startedAt: schema.workoutSessions.startedAt, finishedAt: schema.workoutSessions.finishedAt })
-        .from(schema.workoutSessions)
-        .where(and(eq(schema.workoutSessions.userId, user.id), eq(schema.workoutSessions.status, "completed")))
-        .orderBy(desc(schema.workoutSessions.finishedAt)).limit(5),
-      db.select({ commitmentKey: schema.planDailyCheckins.commitmentKey, completed: schema.planDailyCheckins.completed })
-        .from(schema.planDailyCheckins)
-        .where(and(eq(schema.planDailyCheckins.userId, user.id), eq(schema.planDailyCheckins.localDate, todayStr))),
+      db.select({ onboardingCompletedAt: schema.profiles.onboardingCompletedAt }).from(schema.profiles).where(eq(schema.profiles.userId, user.id)).limit(1),
+      db.select().from(schema.planningGoals).where(and(eq(schema.planningGoals.userId, user.id), eq(schema.planningGoals.status, "active"))).orderBy(desc(schema.planningGoals.updatedAt)).limit(3),
+      db.select({ notes: schema.bodyMetrics.notes }).from(schema.bodyMetrics).where(and(eq(schema.bodyMetrics.userId, user.id), eq(schema.bodyMetrics.metricType, "areia_checkin"))).orderBy(desc(schema.bodyMetrics.recordedAt)).limit(5),
+      db.select({ startedAt: schema.workoutSessions.startedAt, finishedAt: schema.workoutSessions.finishedAt }).from(schema.workoutSessions).where(and(eq(schema.workoutSessions.userId, user.id), eq(schema.workoutSessions.status, "completed"))).orderBy(desc(schema.workoutSessions.finishedAt)).limit(5),
+      db.select({ commitmentKey: schema.planDailyCheckins.commitmentKey, completed: schema.planDailyCheckins.completed }).from(schema.planDailyCheckins).where(and(eq(schema.planDailyCheckins.userId, user.id), eq(schema.planDailyCheckins.localDate, todayStr))),
       getPartnerDuplaSummaryForUser(user.id),
       getAnnualConsistencyForUser(user.id, todayStr),
       loadRoutineQuickOptions(user.id),
+      getShowDailyHabitsOnHome(user.id),
     ]);
 
   const activeRow = goalRows.find((g) => parseAreiaGoalMetadata(g.notes) !== null) ?? goalRows[0] ?? null;
@@ -149,25 +142,21 @@ export async function getAreiaHomeAndPlanSnapshot(): Promise<AreiaHomeAndPlanSna
   });
 
   const trainedToday = sessionRows.some((s) => getLocalTodayDateStr(new Date(s.finishedAt ?? s.startedAt)) === todayStr);
+  const todayDailyTasks = buildTodayDailyTasks({
+    todayTitle: todayPrescription.titlePt, durationMinutes: todayPrescription.durationMinutes,
+    isCtDay: Boolean(todaySlot?.isCtDay), phaseLabelPt: roadmap.currentPhase.labelPt,
+    phaseCode: roadmap.currentPhase.code, hasCheckinToday: Boolean(todayCheckin),
+    trainedToday, adjustedByPain: todayPrescription.adjustedByPain,
+  });
 
   return {
     userName: user.name,
     onboardingCompleted: Boolean(profileRows[0]?.onboardingCompletedAt || championship),
-    todayStr,
-    todayJsDay,
-    sandSport,
-    sandSports,
-    championship,
-    roadmap,
-    weekSchedule,
-    todayPrescription,
+    todayStr, todayJsDay, sandSport, sandSports, championship, roadmap, weekSchedule,
+    todayPrescription, todayDailyTasks, showDailyHabitsOnHome,
     todayLinkedRoutineId: todayRoutine?.id ?? null,
     todayCompletedExerciseKeys: dailyCheckinKeysRows.filter((r) => r.completed).map((r) => r.commitmentKey),
-    todayCheckin,
-    trainedToday,
-    dupla,
-    consistency,
-    userRoutines,
+    todayCheckin, trainedToday, dupla, consistency, userRoutines,
   };
 }
 

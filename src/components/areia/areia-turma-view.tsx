@@ -2,42 +2,52 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Ban, Check, Copy, Flag, Plus, Send, Users } from "lucide-react";
 import {
-  createOrGetDuplaInvite,
-  joinByInviteCode,
-  sendPartnerReaction,
-} from "@/actions/areia-dupla";
-import {
-  blockTurmaMember,
-  createCtSpace,
-  publishCtMuralPost,
-  reportTurmaItem,
-  type TurmaSnapshotDto,
-} from "@/actions/areia-turma";
-import {
-  createFriendsGroup,
-  type SocialTurmaSnapshot,
-} from "@/actions/areia-social";
+  Ban,
+  Check,
+  Copy,
+  Flag,
+  MessageSquare,
+  Plus,
+  Search,
+  Trophy,
+  Users,
+} from "lucide-react";
+import { createOrGetDuplaInvite, joinByInviteCode } from "@/actions/areia-dupla";
+import { blockTurmaMember, createCtSpace, reportTurmaItem, type TurmaSnapshotDto } from "@/actions/areia-turma";
+import { createFriendsGroup, type SocialTurmaSnapshot } from "@/actions/areia-social";
 import type { FriendsNetworkSnapshot } from "@/actions/areia-friends";
-import { TurmaFriendsSection } from "@/components/areia/turma-friends-section";
-import {
-  COURT_REACTION_LABELS,
-  CT_POST_KIND_LABELS,
-  type CourtReactionCode,
-  type CtPostKind,
-} from "@/core/areia/types";
 import { MobileBottomSheet } from "@/components/ui/mobile-bottom-sheet";
-import { TurmaFeedTab } from "@/components/areia/turma-feed-tab";
-import { TurmaResenhaTab } from "@/components/areia/turma-resenha-tab";
 import { TurmaRankingTab } from "@/components/areia/turma-ranking-tab";
+import { TurmaThreadRoom } from "@/components/areia/turma-thread-room";
+
+function getInitials(name: string): string {
+  return (
+    name
+      .trim()
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((s) => s[0]?.toUpperCase() ?? "")
+      .join("") || "CT"
+  );
+}
+
+function formatInboxTime(isoStr?: string): string {
+  if (!isoStr) return "";
+  const d = new Date(isoStr);
+  const now = new Date();
+  if (d.toDateString() === now.toDateString()) {
+    return d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+  }
+  return d.toLocaleDateString("pt-BR", { day: "2-digit", month: "short" });
+}
 
 export function AreiaTurmaView({
   data,
   social,
-  network,
-  activeDaysInYear,
-  totalDaysInYear,
+  network: _network,
+  activeDaysInYear: _activeDaysInYear,
+  totalDaysInYear: _totalDaysInYear,
   initialInviteCode = "",
 }: {
   data: TurmaSnapshotDto;
@@ -47,25 +57,23 @@ export function AreiaTurmaView({
   totalDaysInYear: number;
   initialInviteCode?: string;
 }) {
+  void _network;
+  void _activeDaysInYear;
+  void _totalDaysInYear;
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
-  const [tab, setTab] = useState<"feed" | "resenha" | "ranking" | "grupos">(
-    initialInviteCode ? "grupos" : "feed"
-  );
-  const [inviteInput, setInviteInput] = useState(initialInviteCode);
-  const [feedback, setFeedback] = useState<string | null>(null);
-  const [copiedCode, setCopiedCode] = useState<string | null>(null);
 
-  const [newCtOpen, setNewCtOpen] = useState(false);
+  const [selectedTeamId, setSelectedTeamId] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [filterKind, setFilterKind] = useState<"all" | "dupla" | "ct" | "grupo">("all");
+  const [rankingOpen, setRankingOpen] = useState(false);
+  const [actionsOpen, setActionsOpen] = useState(Boolean(initialInviteCode));
+  const [inviteInput, setInviteInput] = useState(initialInviteCode);
   const [newCtName, setNewCtName] = useState("");
   const [newCtLocation, setNewCtLocation] = useState("");
-
-  const [newGroupOpen, setNewGroupOpen] = useState(false);
   const [newGroupName, setNewGroupName] = useState("");
-
-  const [postKind, setPostKind] = useState<CtPostKind>("ct_workout");
-  const [postTitle, setPostTitle] = useState("");
-  const [postBody, setPostBody] = useState("");
+  const [feedback, setFeedback] = useState<string | null>(null);
+  const [copiedCode, setCopiedCode] = useState<string | null>(null);
 
   const [moderationPost, setModerationPost] = useState<{
     id: string;
@@ -73,17 +81,15 @@ export function AreiaTurmaView({
     authorName: string;
   } | null>(null);
 
-  const activeCt = data.cts[0] ?? null;
-
   const notify = (msg: string) => {
     setFeedback(msg);
-    setTimeout(() => setFeedback(null), 3200);
+    setTimeout(() => setFeedback(null), 3000);
   };
 
   const copyInvite = async (code: string) => {
     const url = `${window.location.origin}/turma?convite=${code}`;
-    await navigator.clipboard.writeText(url).catch((err) => {
-      return err ? undefined : undefined;
+    await navigator.clipboard.writeText(url).catch((err: unknown) => {
+      return err instanceof Error ? err.message : "clipboard_unavailable";
     });
     setCopiedCode(code);
     notify("Link de convite copiado!");
@@ -98,6 +104,7 @@ export function AreiaTurmaView({
         return;
       }
       setInviteInput("");
+      setActionsOpen(false);
       notify(`Você entrou em ${res.name}.`);
       router.refresh();
     });
@@ -107,6 +114,7 @@ export function AreiaTurmaView({
     startTransition(async () => {
       const res = await createOrGetDuplaInvite();
       await copyInvite(res.inviteCode);
+      setActionsOpen(false);
       router.refresh();
     });
   };
@@ -118,8 +126,9 @@ export function AreiaTurmaView({
         notify(res.error);
         return;
       }
-      setNewGroupOpen(false);
       setNewGroupName("");
+      setActionsOpen(false);
+      setSelectedTeamId(res.teamId);
       notify(`Grupo criado! Código: ${res.inviteCode}`);
       router.refresh();
     });
@@ -132,123 +141,215 @@ export function AreiaTurmaView({
         notify(res.error);
         return;
       }
-      setNewCtOpen(false);
       setNewCtName("");
       setNewCtLocation("");
+      setActionsOpen(false);
       notify(`Mural do CT criado! Código: ${res.inviteCode}`);
       router.refresh();
     });
   };
 
-  const handlePublishCt = () => {
-    if (!activeCt) return;
-    startTransition(async () => {
-      const res = await publishCtMuralPost({
-        ctId: activeCt.id,
-        kind: postKind,
-        title: postTitle,
-        body: postBody,
-      });
-      if (!res.ok) {
-        notify(res.error);
-        return;
-      }
-      setPostTitle("");
-      setPostBody("");
-      notify("Publicado no Mural do CT!");
-      router.refresh();
+  const filteredGroups = social.groups
+    .filter((g) => filterKind === "all" || g.kind === filterKind)
+    .filter((g) => {
+      const q = searchQuery.trim().toLowerCase();
+      return !q || g.name.toLowerCase().includes(q);
     });
-  };
 
-  const handlePartnerPing = (code: CourtReactionCode) => {
-    startTransition(async () => {
-      await sendPartnerReaction(code);
-      notify(`Mandou "${COURT_REACTION_LABELS[code]}" pra dupla.`);
-      router.refresh();
-    });
-  };
+  const activeGroup = selectedTeamId
+    ? social.groups.find((g) => g.id === selectedTeamId) ?? null
+    : null;
 
   return (
-    <div className="flex flex-col gap-4 max-w-2xl mx-auto">
-      <header className="flex items-end justify-between gap-3">
-        <div>
-          <span className="t-label">Rede atlética fechada</span>
-          <h1 className="t-h1 mt-0.5">Turma</h1>
-        </div>
-        <button
-          type="button"
-          onClick={() => setTab("grupos")}
-          className="h-9 px-3 rounded-full border border-line bg-surface text-xs font-semibold text-foreground cursor-pointer shrink-0"
-        >
-          + Convidar
-        </button>
-      </header>
-
-      {/* 4 sub-abas: Feed (X/GymRats) · Resenha (WhatsApp/Telegram) · Ranking · Grupos */}
-      <div className="grid grid-cols-4 p-1 rounded-full bg-surface border border-line gap-1">
-        {(
-          [
-            { id: "feed", label: "Feed" },
-            { id: "resenha", label: "Resenha" },
-            { id: "ranking", label: "Ranking" },
-            { id: "grupos", label: "Grupos" },
-          ] as const
-        ).map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            onClick={() => setTab(item.id)}
-            className={`h-9 rounded-full text-[11px] sm:text-xs font-bold transition-colors cursor-pointer ${
-              tab === item.id ? "bg-lima text-grafite" : "text-muted hover:text-foreground"
-            }`}
-          >
-            {item.label}
-          </button>
-        ))}
-      </div>
-
+    <div className="flex flex-col gap-4 max-w-5xl mx-auto">
       {feedback && (
         <p className="rounded-2xl border border-lima/45 bg-lima/10 px-4 py-2.5 text-xs font-semibold text-foreground">
           {feedback}
         </p>
       )}
 
-      {tab === "feed" && (
-        <TurmaFeedTab
-          currentUserId={social.currentUserId}
-          currentUserName={social.currentUserName}
-          groups={social.groups}
-          posts={social.feedPosts}
-          recentSessions={social.recentSessions}
-          activeDaysInYear={activeDaysInYear}
-          totalDaysInYear={totalDaysInYear}
-          onOpenModeration={setModerationPost}
-          onFeedback={notify}
-        />
-      )}
+      {/* Split View: Caixa de entrada estilo WhatsApp + Conversa estilo Slack/X/Threads */}
+      <div className="grid grid-cols-1 lg:grid-cols-[340px_1fr] gap-4 items-start">
+        {/* Lista de conversas (estilo WhatsApp) */}
+        <section
+          className={`flex flex-col gap-3 ${activeGroup ? "hidden lg:flex" : "flex"}`}
+        >
+          <header className="flex items-center justify-between gap-2">
+            <div>
+              <h1 className="t-h1">Turma</h1>
+              <p className="text-xs text-muted mt-0.5">
+                Conversas em fios, dupla e CT
+              </p>
+            </div>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => setRankingOpen(true)}
+                aria-label="Ver ranking semanal"
+                className="h-9 px-3 rounded-full border border-line bg-surface text-xs font-semibold text-foreground inline-flex items-center gap-1 cursor-pointer hover:border-lima"
+              >
+                <Trophy size={13} className="text-accent-text" />
+                <span>Ranking</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setActionsOpen(true)}
+                aria-label="Nova conversa ou convite"
+                className="w-9 h-9 rounded-full bg-lima text-grafite flex items-center justify-center cursor-pointer"
+              >
+                <Plus size={18} strokeWidth={2.4} />
+              </button>
+            </div>
+          </header>
 
-      {tab === "resenha" && (
-        <TurmaResenhaTab
-          currentUserId={social.currentUserId}
-          groups={social.groups}
-          chatByTeamId={social.chatByTeamId}
-          onFeedback={notify}
-        />
-      )}
+          {/* Busca estilo WhatsApp */}
+          <label className="relative flex items-center">
+            <Search size={15} className="absolute left-3.5 text-muted pointer-events-none" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Buscar conversa, CT ou dupla..."
+              className="w-full h-10 pl-9 pr-3.5 rounded-full border border-line bg-surface text-base sm:text-xs text-foreground"
+            />
+          </label>
 
-      {tab === "ranking" && (
-        <TurmaRankingTab
-          currentUserId={social.currentUserId}
-          ranking={social.weeklyRanking}
-        />
-      )}
+          {/* Filtros */}
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+            {(
+              [
+                { id: "all", label: "Todas" },
+                { id: "dupla", label: "Dupla" },
+                { id: "ct", label: "CT" },
+                { id: "grupo", label: "Grupos" },
+              ] as const
+            ).map((f) => (
+              <button
+                key={f.id}
+                type="button"
+                onClick={() => setFilterKind(f.id)}
+                className={`h-8 px-3 rounded-full border text-xs font-semibold shrink-0 cursor-pointer ${
+                  filterKind === f.id
+                    ? "border-lima bg-lima text-grafite"
+                    : "border-line bg-surface text-muted"
+                }`}
+              >
+                {f.label}
+              </button>
+            ))}
+          </div>
 
-      {tab === "grupos" && (
-        <div className="flex flex-col gap-4">
-          <section className="card p-4 flex flex-col gap-2.5">
-            <span className="text-xs font-semibold text-muted">
-              Entrar com código (Dupla, Grupo ou CT)
-            </span>
+          {/* Lista vertical estilo WhatsApp */}
+          <div className="rounded-3xl border border-line bg-surface overflow-hidden divide-y divide-line">
+            {filteredGroups.length === 0 ? (
+              <div className="p-6 text-center flex flex-col items-center gap-3">
+                <span className="w-11 h-11 rounded-full bg-lima/15 text-accent-text flex items-center justify-center">
+                  <MessageSquare size={20} />
+                </span>
+                <div>
+                  <p className="text-sm font-bold text-foreground">Nenhuma conversa ainda</p>
+                  <p className="text-xs text-muted mt-0.5">
+                    Crie uma dupla, grupo de amigos ou mural do CT.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setActionsOpen(true)}
+                  className="btn btn-primary h-9 px-4 rounded-full text-xs font-bold"
+                >
+                  + Nova conversa
+                </button>
+              </div>
+            ) : (
+              filteredGroups.map((g) => {
+                const msgs = social.chatByTeamId[g.id] ?? [];
+                const last = msgs[msgs.length - 1];
+                const isSelected = activeGroup?.id === g.id;
+                const preview = last
+                  ? `${last.authorName.split(/\s+/)[0]}: ${last.text || last.activityTitle || "Foto"}`
+                  : g.pinnedNotice ?? "Sem mensagens ainda · toque para abrir";
+
+                return (
+                  <button
+                    key={g.id}
+                    type="button"
+                    onClick={() => setSelectedTeamId(g.id)}
+                    className={`w-full px-3.5 py-3 flex items-center gap-3 text-left transition-colors cursor-pointer ${
+                      isSelected ? "bg-lima/12" : "hover:bg-foreground/[0.03]"
+                    }`}
+                  >
+                    <span
+                      className={`w-11 h-11 rounded-full text-xs font-bold flex items-center justify-center shrink-0 ${
+                        g.kind === "dupla"
+                          ? "bg-lima text-grafite"
+                          : g.kind === "ct"
+                            ? "bg-noite text-lima"
+                            : "bg-foreground/[0.08] text-foreground"
+                      }`}
+                    >
+                      {getInitials(g.name)}
+                    </span>
+
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-sm font-bold text-foreground truncate">{g.name}</span>
+                        <span className="text-[10px] text-muted shrink-0">
+                          {formatInboxTime(last?.createdAt)}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between gap-2 mt-0.5">
+                        <p className="text-xs text-muted truncate">{preview}</p>
+                        {msgs.length > 0 && (
+                          <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-lima/25 text-accent-text text-[10px] font-bold t-data flex items-center justify-center shrink-0">
+                            {msgs.length}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </button>
+                );
+              })
+            )}
+          </div>
+        </section>
+
+        {/* Painel do fio aberto (Slack / X / Threads) */}
+        <div className={`${activeGroup ? "block" : "hidden lg:block"}`}>
+          {activeGroup ? (
+            <TurmaThreadRoom
+              currentUserId={social.currentUserId}
+              group={activeGroup}
+              messages={social.chatByTeamId[activeGroup.id] ?? []}
+              onBack={() => setSelectedTeamId(null)}
+              onCopyInvite={copyInvite}
+              copiedCode={copiedCode}
+              onOpenModeration={setModerationPost}
+              onFeedback={notify}
+            />
+          ) : (
+            <div className="rounded-3xl border border-dashed border-line bg-surface/60 min-h-[420px] flex flex-col items-center justify-center p-8 text-center gap-2">
+              <span className="w-12 h-12 rounded-full bg-lima/15 text-accent-text flex items-center justify-center">
+                <Users size={22} />
+              </span>
+              <p className="text-sm font-bold text-foreground">Selecione uma conversa</p>
+              <p className="text-xs text-muted max-w-[280px]">
+                Cada conversa abre em fios estilo Threads e Slack para responder sem bagunçar o papo.
+              </p>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Sheet: Nova conversa / entrar com código */}
+      <MobileBottomSheet
+        open={actionsOpen}
+        onClose={() => setActionsOpen(false)}
+        title="Nova conversa ou convite"
+        accent="lima"
+      >
+        <div className="p-4 flex flex-col gap-4">
+          <div className="flex flex-col gap-1.5">
+            <span className="text-xs font-bold text-foreground">Entrar com código</span>
             <div className="flex items-center gap-2">
               <input
                 type="text"
@@ -257,150 +358,128 @@ export function AreiaTurmaView({
                 placeholder="DUPLA- / GRUPO- / CT-"
                 className="h-11 px-3.5 rounded-xl border border-line bg-background text-base text-foreground t-data flex-1 min-w-0"
               />
-              <button type="button" onClick={handleJoin} disabled={isPending} className="btn btn-primary h-11 px-4 rounded-xl text-xs font-bold shrink-0">
+              <button
+                type="button"
+                onClick={handleJoin}
+                disabled={isPending}
+                className="btn btn-primary h-11 px-4 rounded-xl text-xs font-bold shrink-0"
+              >
                 Entrar
               </button>
             </div>
-          </section>
-
-          {/* Dupla */}
-          <section className="card p-4 flex flex-col gap-3">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2.5 min-w-0">
-                <span className="w-10 h-10 rounded-full bg-lima/20 text-accent-text flex items-center justify-center shrink-0">
-                  <Users size={18} />
-                </span>
-                <div className="min-w-0">
-                  <p className="text-sm font-bold text-foreground truncate">
-                    {data.dupla.partner ? data.dupla.partner.partnerFirstName : "Sua dupla"}
-                  </p>
-                  <p className="text-xs text-muted">
-                    {data.dupla.partner ? data.dupla.partner.statusLabelPt : "Dor sempre privada"}
-                  </p>
-                </div>
-              </div>
-              {data.dupla.inviteCode ? (
-                <button type="button" onClick={() => copyInvite(data.dupla.inviteCode!)} className="h-9 px-3 rounded-full border border-line text-xs font-semibold inline-flex items-center gap-1 cursor-pointer shrink-0">
-                  {copiedCode === data.dupla.inviteCode ? <Check size={13} /> : <Copy size={13} />}
-                  <span className="t-data">{data.dupla.inviteCode}</span>
-                </button>
-              ) : (
-                <button type="button" onClick={handleCreateDupla} disabled={isPending} className="btn btn-primary h-9 px-3.5 rounded-full text-xs font-bold shrink-0">
-                  Criar dupla
-                </button>
-              )}
-            </div>
-            {data.dupla.partner && (
-              <div className="flex items-center gap-2 flex-wrap">
-                {(["bora", "voou", "tamo_junto"] as const).map((code) => (
-                  <button key={code} type="button" onClick={() => handlePartnerPing(code)} className="h-8 px-3 rounded-full border border-line text-xs font-semibold hover:border-lima cursor-pointer">
-                    {COURT_REACTION_LABELS[code]}
-                  </button>
-                ))}
-              </div>
-            )}
-          </section>
-
-          {/* Criar Grupo de Amigos ou Mural do CT */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            <button type="button" onClick={() => setNewGroupOpen(true)} className="card p-4 text-left flex items-center gap-3 hover:border-lima cursor-pointer">
-              <span className="w-9 h-9 rounded-full bg-lima/20 text-accent-text flex items-center justify-center shrink-0">
-                <Plus size={16} />
-              </span>
-              <div>
-                <p className="text-sm font-bold text-foreground">Grupo de amigos</p>
-                <p className="text-[11px] text-muted">Feed, ranking e resenha</p>
-              </div>
-            </button>
-            <button type="button" onClick={() => setNewCtOpen(true)} className="card p-4 text-left flex items-center gap-3 hover:border-lima cursor-pointer">
-              <span className="w-9 h-9 rounded-full bg-foreground/[0.06] text-foreground flex items-center justify-center shrink-0">
-                <Plus size={16} />
-              </span>
-              <div>
-                <p className="text-sm font-bold text-foreground">Mural do CT</p>
-                <p className="text-[11px] text-muted">Professor publica avisos</p>
-              </div>
-            </button>
           </div>
 
-          {/* Lista de grupos ativos */}
-          <TurmaFriendsSection
-            friends={network.friends}
-            discover={network.discover}
-            onFeedback={notify}
-          />
-
-          {social.groups.length > 0 && (
-            <section className="card p-4 flex flex-col gap-2">
-              <span className="text-xs font-bold text-foreground">Seus grupos</span>
-              {social.groups.map((g) => (
-                <div key={g.id} className="flex items-center justify-between gap-2 py-2 border-b border-line last:border-b-0">
-                  <div className="min-w-0">
-                    <p className="text-sm font-semibold text-foreground truncate">{g.name}</p>
-                    <p className="text-[11px] text-muted">{g.membersCount} membro(s) · {g.kind.toUpperCase()}</p>
-                  </div>
-                  {g.inviteCode && (
-                    <button type="button" onClick={() => copyInvite(g.inviteCode!)} className="h-8 px-2.5 rounded-full border border-line text-[11px] font-semibold t-data inline-flex items-center gap-1 cursor-pointer shrink-0">
-                      {copiedCode === g.inviteCode ? <Check size={12} /> : <Copy size={12} />}
-                      {g.inviteCode}
-                    </button>
-                  )}
-                </div>
-              ))}
-            </section>
-          )}
-
-          {/* Compositor oficial do professor do CT */}
-          {activeCt?.isCoach && (
-            <section className="card p-4 flex flex-col gap-2.5">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-bold text-foreground">Publicar no {activeCt.name}</span>
-                <div className="flex items-center gap-1">
-                  {(["ct_workout", "ct_notice", "ct_challenge"] as const).map((k) => (
-                    <button key={k} type="button" onClick={() => setPostKind(k)} className={`h-7 px-2.5 rounded-full text-[10px] font-bold cursor-pointer ${postKind === k ? "bg-lima text-grafite" : "bg-foreground/[0.04] text-muted"}`}>
-                      {CT_POST_KIND_LABELS[k]}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <input type="text" value={postTitle} onChange={(e) => setPostTitle(e.target.value)} placeholder="Título curto" className="h-10 px-3 rounded-xl border border-line bg-background text-base text-foreground" />
-              <textarea value={postBody} onChange={(e) => setPostBody(e.target.value)} rows={2} placeholder="Detalhes..." className="p-3 rounded-xl border border-line bg-background text-base text-foreground resize-none" />
-              <button type="button" onClick={handlePublishCt} disabled={isPending} className="btn btn-primary h-10 rounded-full text-xs font-bold inline-flex items-center justify-center gap-1.5">
-                <Send size={13} />
-                <span>Publicar no Mural</span>
+          <div className="border-t border-line pt-3 flex items-center justify-between gap-2">
+            <div>
+              <p className="text-xs font-bold text-foreground">Sua dupla</p>
+              <p className="text-[11px] text-muted">
+                {data.dupla.inviteCode ? `Código: ${data.dupla.inviteCode}` : "Convide seu parceiro de quadra"}
+              </p>
+            </div>
+            {data.dupla.inviteCode ? (
+              <button
+                type="button"
+                onClick={() => copyInvite(data.dupla.inviteCode!)}
+                className="h-9 px-3 rounded-full border border-line text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
+              >
+                {copiedCode === data.dupla.inviteCode ? <Check size={13} /> : <Copy size={13} />}
+                <span>Copiar</span>
               </button>
-            </section>
-          )}
-        </div>
-      )}
+            ) : (
+              <button
+                type="button"
+                onClick={handleCreateDupla}
+                disabled={isPending}
+                className="btn btn-primary h-9 px-3.5 rounded-full text-xs font-bold"
+              >
+                Criar dupla
+              </button>
+            )}
+          </div>
 
-      <MobileBottomSheet open={newGroupOpen} onClose={() => setNewGroupOpen(false)} title="Criar grupo de amigos" accent="lima">
-        <div className="p-4 flex flex-col gap-3">
-          <input type="text" value={newGroupName} onChange={(e) => setNewGroupName(e.target.value)} placeholder="Ex.: Pelada da Terça" className="h-11 px-3.5 rounded-xl border border-line bg-background text-base text-foreground" />
-          <button type="button" onClick={handleCreateGroup} disabled={isPending} className="btn btn-primary h-12 rounded-full text-sm font-semibold w-full">
-            {isPending ? "Criando..." : "Criar grupo"}
-          </button>
+          <div className="border-t border-line pt-3 flex flex-col gap-2">
+            <span className="text-xs font-bold text-foreground">Criar grupo de amigos</span>
+            <div className="flex items-center gap-2">
+              <input
+                type="text"
+                value={newGroupName}
+                onChange={(e) => setNewGroupName(e.target.value)}
+                placeholder="Ex.: Pelada da Terça"
+                className="h-10 px-3 rounded-xl border border-line bg-background text-base sm:text-xs text-foreground flex-1 min-w-0"
+              />
+              <button
+                type="button"
+                onClick={handleCreateGroup}
+                disabled={isPending}
+                className="h-10 px-3.5 rounded-xl bg-foreground text-background text-xs font-bold cursor-pointer shrink-0"
+              >
+                Criar
+              </button>
+            </div>
+          </div>
+
+          <div className="border-t border-line pt-3 flex flex-col gap-2">
+            <span className="text-xs font-bold text-foreground">Criar Mural do CT</span>
+            <input
+              type="text"
+              value={newCtName}
+              onChange={(e) => setNewCtName(e.target.value)}
+              placeholder="Nome do CT ou arena"
+              className="h-10 px-3 rounded-xl border border-line bg-background text-base sm:text-xs text-foreground"
+            />
+            <div className="flex items-center gap-2">
+              <input
+                type="text"
+                value={newCtLocation}
+                onChange={(e) => setNewCtLocation(e.target.value)}
+                placeholder="Cidade / bairro (opcional)"
+                className="h-10 px-3 rounded-xl border border-line bg-background text-base sm:text-xs text-foreground flex-1 min-w-0"
+              />
+              <button
+                type="button"
+                onClick={handleCreateCt}
+                disabled={isPending}
+                className="h-10 px-3.5 rounded-xl bg-foreground text-background text-xs font-bold cursor-pointer shrink-0"
+              >
+                Criar
+              </button>
+            </div>
+          </div>
         </div>
       </MobileBottomSheet>
 
-      <MobileBottomSheet open={newCtOpen} onClose={() => setNewCtOpen(false)} title="Criar Mural do CT" accent="lima">
-        <div className="p-4 flex flex-col gap-3">
-          <input type="text" value={newCtName} onChange={(e) => setNewCtName(e.target.value)} placeholder="Nome do CT ou arena" className="h-11 px-3.5 rounded-xl border border-line bg-background text-base text-foreground" />
-          <input type="text" value={newCtLocation} onChange={(e) => setNewCtLocation(e.target.value)} placeholder="Cidade / bairro (opcional)" className="h-11 px-3.5 rounded-xl border border-line bg-background text-base text-foreground" />
-          <button type="button" onClick={handleCreateCt} disabled={isPending} className="btn btn-primary h-12 rounded-full text-sm font-semibold w-full">
-            {isPending ? "Criando..." : "Criar Mural do CT"}
-          </button>
+      {/* Sheet: Ranking semanal */}
+      <MobileBottomSheet
+        open={rankingOpen}
+        onClose={() => setRankingOpen(false)}
+        title="Ranking semanal"
+        accent="lima"
+      >
+        <div className="p-4">
+          <TurmaRankingTab
+            currentUserId={social.currentUserId}
+            ranking={social.weeklyRanking}
+          />
         </div>
       </MobileBottomSheet>
 
-      <MobileBottomSheet open={Boolean(moderationPost)} onClose={() => setModerationPost(null)} title="Segurança da turma">
+      {/* Sheet: Denunciar / Bloquear */}
+      <MobileBottomSheet
+        open={Boolean(moderationPost)}
+        onClose={() => setModerationPost(null)}
+        title="Segurança da turma"
+      >
         <div className="p-4 flex flex-col gap-2.5">
           <button
             type="button"
             onClick={() => {
               if (!moderationPost) return;
               startTransition(async () => {
-                await reportTurmaItem({ targetType: "post", targetId: moderationPost.id, reason: "Denúncia feita na Turma" });
+                await reportTurmaItem({
+                  targetType: "post",
+                  targetId: moderationPost.id,
+                  reason: "Denúncia feita na Turma",
+                });
                 setModerationPost(null);
                 notify("Denúncia enviada para análise.");
               });
@@ -408,7 +487,7 @@ export function AreiaTurmaView({
             className="min-h-[48px] px-4 rounded-xl border border-line bg-surface text-sm font-semibold text-foreground flex items-center gap-2.5 cursor-pointer"
           >
             <Flag size={16} className="text-amber-500" />
-            <span>Denunciar publicação</span>
+            <span>Denunciar mensagem</span>
           </button>
           <button
             type="button"

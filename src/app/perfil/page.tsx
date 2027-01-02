@@ -2,6 +2,9 @@ import { Suspense } from "react";
 import { Navbar } from "@/components/navigation/navbar";
 import { AreiaEuView } from "@/components/areia/areia-eu-view";
 import { getAreiaEuSnapshot } from "@/actions/areia-eu";
+import { getSocialFeedAndRankingSnapshot } from "@/actions/areia-social";
+import { getFriendsNetworkSnapshot } from "@/actions/areia-friends";
+import { getPartnerDuplaSummaryForUser } from "@/actions/areia-dupla";
 
 export const instant = false;
 
@@ -11,13 +14,30 @@ async function EuLoader({
   searchParams: Promise<{ aba?: string; novo?: string }>;
 }) {
   const resolved = await searchParams;
-  const initialTab: "progresso" | "jogos" = resolved.aba === "jogos" ? "jogos" : "progresso";
-  const snapshot = await getAreiaEuSnapshot();
+  const [snapshot, social, network] = await Promise.all([
+    getAreiaEuSnapshot(),
+    getSocialFeedAndRankingSnapshot(),
+    getFriendsNetworkSnapshot(),
+  ]);
+  const dupla = await getPartnerDuplaSummaryForUser(social.currentUserId);
+
+  const initialTab =
+    resolved.aba === "jogos"
+      ? "jogos"
+      : resolved.aba === "parcerias"
+        ? "parcerias"
+        : "publicacoes";
+  const openProgressSheet = resolved.aba === "progresso" || resolved.aba === "salto";
+
   return (
     <AreiaEuView
       data={snapshot}
+      social={social}
+      network={network}
+      dupla={dupla}
       initialTab={initialTab}
       openNewMatch={resolved.novo === "1"}
+      openProgressSheet={openProgressSheet}
     />
   );
 }
@@ -32,9 +52,9 @@ export default function PerfilPage(props: {
         <Suspense
           fallback={
             <div className="max-w-2xl mx-auto flex flex-col gap-4" aria-busy="true">
-              <div className="skeleton h-16 w-48 rounded-xl" />
+              <div className="skeleton h-48 w-full rounded-3xl" />
               <div className="skeleton h-12 w-full rounded-full" />
-              <div className="skeleton h-52 w-full rounded-3xl" />
+              <div className="skeleton h-40 w-full rounded-3xl" />
             </div>
           }
         >

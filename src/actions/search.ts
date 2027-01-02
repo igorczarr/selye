@@ -3,7 +3,9 @@
 import { connection } from "next/server";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
-import { eq, and, desc } from "drizzle-orm";
+import { eq, and, desc, inArray } from "drizzle-orm";
+import { getLocalJsDay } from "@/lib/date";
+import { parseAreiaGoalMetadata } from "@/core/areia/types";
 import {
   getOrCreateDemoUser,
   getDashboardData,
@@ -30,6 +32,11 @@ export interface GlobalSearchSnapshot {
     id: string;
     title: string;
     startedAt: string;
+  } | null;
+  todayWorkout: {
+    title: string;
+    routineId: string | null;
+    subtitle: string;
   } | null;
   routines: {
     id: string;
@@ -62,8 +69,11 @@ export interface GlobalSearchSnapshot {
 export async function getGlobalShellSnapshot(): Promise<GlobalSearchSnapshot> {
   try {
     await connection();
-  } catch {
-    // Fora de requisição HTTP
+  } catch (err: unknown) {
+    if (process.env.NODE_ENV === "development" && err instanceof Error) {
+      // Executado fora de requisição HTTP (ex.: prerender/script)
+      void err.message;
+    }
   }
 
   try {
@@ -81,6 +91,7 @@ export async function getGlobalShellSnapshot(): Promise<GlobalSearchSnapshot> {
       streakRows,
       userMembershipRows,
       ownedTeamRows,
+      planGoalRows,
     ] = await Promise.all([
       db
         .select({
@@ -184,6 +195,12 @@ export async function getGlobalShellSnapshot(): Promise<GlobalSearchSnapshot> {
         .from(schema.teams)
         .where(eq(schema.teams.ownerId, user.id))
         .limit(1),
+      db
+        .select({ notes: schema.planningGoals.notes })
+        .from(schema.planningGoals)
+        .where(and(eq(schema.planningGoals.userId, user.id), eq(schema.planningGoals.status, "active")))
+        .orderBy(desc(schema.planningGoals.updatedAt))
+        .limit(1),
     ]);
 
     const sortedRoutines = sortRoutinesChronologically(routinesRows);
@@ -233,12 +250,34 @@ export async function getGlobalShellSnapshot(): Promise<GlobalSearchSnapshot> {
         primaryModality: modProfile.primaryModality,
         complementaryModalities: modProfile.complementaryModalities,
       };
-    } catch {
-      // mantém valores padrão
+    } catch (err: unknown) {
+      if (err instanceof Error && process.env.NODE_ENV === "development") {
+        void err.message;
+      }
+      eaReservePercent = 82;
     }
 
     const hasActiveCommunity =
       userMembershipRows.length > 0 || ownedTeamRows.length > 0;
+
+    const todayJsDay = getLocalJsDay();
+    const goalMeta = parseAreiaGoalMetadata(planGoalRows[0]?.notes);
+    const mappedRoutineId = goalMeta?.dayRoutineMap?.[String(todayJsDay)] ?? null;
+    let todayRoutine = mappedRoutineId
+      ? sortedRoutines.find((r) => r.id === mappedRoutineId) ?? null
+      : null;
+    if (!todayRoutine && sortedRoutines.length > 0) {
+      const rIds = sortedRoutines.map((r) => r.id);
+      const vers = await db.select({ id: schema.programVersions.id, programId: schema.programVersions.programId }).from(schema.programVersions).where(inArray(schema.programVersions.programId, rIds));
+      const vIds = vers.map((v) => v.id);
+      const tmpls = vIds.length > 0 ? await db.select({ programVersionId: schema.workoutTemplates.programVersionId, dayOfWeek: schema.workoutTemplates.dayOfWeek }).from(schema.workoutTemplates).where(inArray(schema.workoutTemplates.programVersionId, vIds)) : [];
+      const dayMatch = tmpls.find((t) => t.dayOfWeek === todayJsDay);
+      const matchProgId = dayMatch ? vers.find((v) => v.id === dayMatch.programVersionId)?.programId : null;
+      todayRoutine = (matchProgId ? sortedRoutines.find((r) => r.id === matchProgId) : null) ?? sortedRoutines[0] ?? null;
+    }
+    const todayWorkout = todayRoutine
+      ? { title: todayRoutine.title, routineId: todayRoutine.id, subtitle: mappedRoutineId === todayRoutine.id ? "Vinculado ao plano de hoje" : "Sua ficha para hoje" }
+      : { title: "Treino de hoje", routineId: null, subtitle: "Iniciar treino livre" };
 
     return {
       userName: user.name || "Atleta",
@@ -256,6 +295,7 @@ export async function getGlobalShellSnapshot(): Promise<GlobalSearchSnapshot> {
             startedAt: new Date(active.startedAt).toISOString(),
           }
         : null,
+      todayWorkout,
       routines: sortedRoutines.map((r) => ({
         id: r.id,
         title: r.title,
@@ -288,6 +328,7 @@ export async function getGlobalShellSnapshot(): Promise<GlobalSearchSnapshot> {
       },
       hasActiveCommunity: false,
       activeSession: null,
+      todayWorkout: null,
       routines: [],
       exercises: [],
       athletes: [],

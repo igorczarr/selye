@@ -39,7 +39,13 @@ export interface GroupChatMessageDto {
   teamId: string;
   authorId: string;
   authorName: string;
+  postType: "group_chat" | "ct_workout" | "ct_notice" | "ct_challenge" | "activity_checkin" | "social_post";
   text: string;
+  mediaUrl: string | null;
+  activityTitle: string | null;
+  reactions: Record<"bora" | "voou" | "tamo_junto", number>;
+  myReaction: "bora" | "voou" | "tamo_junto" | null;
+  replies: SocialCommentDto[];
   createdAt: string;
 }
 

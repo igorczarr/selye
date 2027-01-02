@@ -99,6 +99,7 @@ export async function publishTurmaSocialPost(input: {
     visibility: input.teamId ? "team_only" : "followers",
   }).returning();
   revalidatePath("/turma");
+  revalidatePath("/perfil");
   return { ok: true as const, postId: post.id };
 }
 
@@ -114,6 +115,7 @@ export async function addTurmaComment(input: { postId: string; text: string }) {
   const total = await db.select({ id: schema.comments.id }).from(schema.comments).where(eq(schema.comments.postId, input.postId));
   await db.update(schema.posts).set({ commentsCount: total.length, updatedAt: new Date() }).where(eq(schema.posts.id, input.postId));
   revalidatePath("/turma");
+  revalidatePath("/perfil");
   return { ok: true as const, commentId: comment.id };
 }
 
@@ -203,19 +205,19 @@ export async function getSocialFeedAndRankingSnapshot(): Promise<SocialTurmaSnap
   ]);
 
   const visiblePosts = rawPosts.filter((p) => !blocked.has(p.userId) && p.postType !== "partner_ping");
+  const visibleIds = visiblePosts.map((p) => p.id);
   const feedRaw = visiblePosts.filter((p) => p.postType !== "group_chat").slice(0, 40);
-  const feedIds = feedRaw.map((p) => p.id);
-  const linkedSessionIds = feedRaw.map((p) => p.sessionId).filter((v): v is string => Boolean(v));
+  const linkedSessionIds = visiblePosts.map((p) => p.sessionId).filter((v): v is string => Boolean(v));
 
   const [reactionRows, commentRows, linkedSessions] = await Promise.all([
-    feedIds.length > 0
+    visibleIds.length > 0
       ? db.select({ postId: schema.reactions.postId, userId: schema.reactions.userId, reactionType: schema.reactions.reactionType })
-          .from(schema.reactions).where(inArray(schema.reactions.postId, feedIds))
+          .from(schema.reactions).where(inArray(schema.reactions.postId, visibleIds))
       : Promise.resolve([]),
-    feedIds.length > 0
+    visibleIds.length > 0
       ? db.select({ id: schema.comments.id, postId: schema.comments.postId, userId: schema.comments.userId, authorName: schema.users.name, contentText: schema.comments.contentText, createdAt: schema.comments.createdAt })
           .from(schema.comments).innerJoin(schema.users, eq(schema.comments.userId, schema.users.id))
-          .where(inArray(schema.comments.postId, feedIds)).orderBy(asc(schema.comments.createdAt))
+          .where(inArray(schema.comments.postId, visibleIds)).orderBy(asc(schema.comments.createdAt))
       : Promise.resolve([]),
     linkedSessionIds.length > 0
       ? db.select({ id: schema.workoutSessions.id, title: schema.workoutSessions.title, startedAt: schema.workoutSessions.startedAt, finishedAt: schema.workoutSessions.finishedAt })
@@ -224,45 +226,48 @@ export async function getSocialFeedAndRankingSnapshot(): Promise<SocialTurmaSnap
   ]);
 
   const sessionMap = new Map(linkedSessions.map((s) => [s.id, s]));
-  const feedPosts: SocialFeedPostDto[] = feedRaw.map((p) => {
+  const buildMetaForPost = (postId: string) => {
     const counts: Record<CourtReactionCode, number> = { bora: 0, voou: 0, tamo_junto: 0 };
     let myReaction: CourtReactionCode | null = null;
     for (const r of reactionRows) {
-      if (r.postId !== p.id || !isCourtReaction(r.reactionType)) continue;
+      if (r.postId !== postId || !isCourtReaction(r.reactionType)) continue;
       counts[r.reactionType] += 1;
       if (r.userId === user.id) myReaction = r.reactionType;
     }
     const comments: SocialCommentDto[] = commentRows
-      .filter((c) => c.postId === p.id && !blocked.has(c.userId))
+      .filter((c) => c.postId === postId && !blocked.has(c.userId))
       .map((c) => ({ id: c.id, authorId: c.userId, authorName: c.authorName, text: c.contentText, createdAt: c.createdAt.toISOString() }));
+    return { counts, myReaction, comments };
+  };
+  const feedPosts: SocialFeedPostDto[] = feedRaw.map((p) => {
+    const { counts, myReaction, comments } = buildMetaForPost(p.id);
     const sess = p.sessionId ? sessionMap.get(p.sessionId) : undefined;
     const durMin = sess ? Math.max(5, Math.round(((sess.finishedAt?.getTime() ?? sess.startedAt.getTime()) - sess.startedAt.getTime()) / 60_000)) : null;
     const pt = p.postType === "ct_workout" || p.postType === "ct_notice" || p.postType === "ct_challenge" || p.postType === "activity_checkin" ? p.postType : "social_post";
     return {
-      id: p.id,
-      teamId: p.teamId,
-      teamName: p.teamId ? teamNameById[p.teamId] ?? null : null,
-      authorId: p.userId,
-      authorName: p.authorName,
-      postType: pt,
-      text: p.contentText ?? "",
-      mediaUrl: p.mediaUrls?.[0] ?? null,
-      activityTitle: sess?.title ?? null,
-      activityDurationMin: durMin,
-      createdAt: p.createdAt.toISOString(),
-      reactions: counts,
-      myReaction,
-      comments,
+      id: p.id, teamId: p.teamId, teamName: p.teamId ? teamNameById[p.teamId] ?? null : null,
+      authorId: p.userId, authorName: p.authorName, postType: pt, text: p.contentText ?? "",
+      mediaUrl: p.mediaUrls?.[0] ?? null, activityTitle: sess?.title ?? null, activityDurationMin: durMin,
+      createdAt: p.createdAt.toISOString(), reactions: counts, myReaction, comments,
     };
   });
 
   const chatByTeamId: Record<string, GroupChatMessageDto[]> = {};
   for (const tid of teamIds) {
     chatByTeamId[tid] = visiblePosts
-      .filter((p) => p.postType === "group_chat" && p.teamId === tid)
-      .slice(0, 40)
+      .filter((p) => p.teamId === tid)
+      .slice(0, 50)
       .reverse()
-      .map((p) => ({ id: p.id, teamId: tid, authorId: p.userId, authorName: p.authorName, text: p.contentText ?? "", createdAt: p.createdAt.toISOString() }));
+      .map((p) => {
+        const { counts, myReaction, comments } = buildMetaForPost(p.id);
+        const sess = p.sessionId ? sessionMap.get(p.sessionId) : undefined;
+        const pt = p.postType === "ct_workout" || p.postType === "ct_notice" || p.postType === "ct_challenge" || p.postType === "activity_checkin" || p.postType === "social_post" ? p.postType : "group_chat";
+        return {
+          id: p.id, teamId: tid, authorId: p.userId, authorName: p.authorName, postType: pt,
+          text: p.contentText ?? "", mediaUrl: p.mediaUrls?.[0] ?? null, activityTitle: sess?.title ?? null,
+          reactions: counts, myReaction, replies: comments, createdAt: p.createdAt.toISOString(),
+        };
+      });
   }
 
   const groups: SocialGroupDto[] = memberships.map((m) => {

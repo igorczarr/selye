@@ -16,11 +16,11 @@ import {
   User,
   Plus,
   Trophy,
-  ArrowUpRight,
   ArrowLeft,
   Flame,
   Dumbbell,
   Play,
+  MessageSquarePlus,
 } from "lucide-react";
 
 const CAPSULE_ITEMS = [
@@ -35,13 +35,13 @@ const PRIMARY_ROUTES = new Set(["/", "/plano", "/turma", "/perfil"]);
 interface MobileTopBarProps {
   activeSession?: ActiveSessionPillInfo | null;
   activeDaysInYear?: number;
-  routines?: { id: string; title: string; modalityCode: string }[];
+  todayWorkout?: { title: string; routineId: string | null; subtitle: string } | null;
 }
 
 export function MobileTopBar({
   activeSession,
   activeDaysInYear = 0,
-  routines = [],
+  todayWorkout = null,
 }: MobileTopBarProps) {
   const pathname = usePathname();
   const router = useRouter();
@@ -196,89 +196,40 @@ export function MobileTopBar({
         accent="lima"
       >
         <div className="p-4 flex flex-col gap-2.5">
-          {/* Treino e fichas no topo */}
-          <div className="relative rounded-2xl border border-lima/45 bg-lima/[0.06] p-3 flex flex-col gap-2.5 overflow-hidden">
+          {/* Apenas o treino do dia para iniciar */}
+          <div className="relative rounded-2xl border border-lima/45 bg-lima/[0.08] p-3.5 flex items-center justify-between gap-3 overflow-hidden">
             <span className="selye-rail bg-lima" aria-hidden="true" />
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 min-w-0">
-                <span className="w-8 h-8 rounded-xl bg-lima/25 text-accent-text flex items-center justify-center shrink-0">
-                  <Dumbbell size={16} />
-                </span>
-                <div className="min-w-0">
-                  <p className="text-sm font-semibold text-foreground leading-tight">
-                    Treino e fichas
-                  </p>
-                  <p className="text-[11px] text-muted truncate">
-                    Comece uma ficha ou treino livre agora
-                  </p>
-                </div>
-              </div>
-              <div className="flex items-center gap-1.5 shrink-0">
-                <Link
-                  href="/treinos"
-                  onClick={() => setQuickOpen(false)}
-                  className="h-7 px-2.5 rounded-full border border-line bg-surface text-[11px] font-semibold text-foreground inline-flex items-center"
-                >
-                  Ver
-                </Link>
-                <Link
-                  href="/treinos/novo"
-                  onClick={() => setQuickOpen(false)}
-                  className="h-7 px-2.5 rounded-full bg-foreground text-background text-[11px] font-semibold inline-flex items-center"
-                >
-                  + Nova
-                </Link>
+            <div className="flex items-center gap-2.5 min-w-0">
+              <span className="w-10 h-10 rounded-xl bg-lima/25 text-accent-text flex items-center justify-center shrink-0">
+                <Dumbbell size={18} />
+              </span>
+              <div className="min-w-0">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-accent-text">
+                  Treino de hoje
+                </p>
+                <p className="text-sm font-bold text-foreground truncate">
+                  {todayWorkout?.title ?? "Treino de hoje"}
+                </p>
+                <p className="text-[11px] text-muted truncate">
+                  {todayWorkout?.subtitle ?? "Iniciar treino livre"}
+                </p>
               </div>
             </div>
 
-            {routines.length > 0 ? (
-              <div className="flex flex-col gap-1.5">
-                {routines.slice(0, 4).map((routine) => (
-                  <button
-                    key={routine.id}
-                    type="button"
-                    disabled={isPending}
-                    onClick={() => handleStartWorkout(routine.title, routine.id)}
-                    className="w-full h-10 px-3 rounded-xl border border-line bg-surface active:bg-foreground/[0.06] flex items-center justify-between gap-2 text-left cursor-pointer disabled:opacity-60"
-                  >
-                    <span className="text-xs font-semibold text-foreground truncate">
-                      {routine.title}
-                    </span>
-                    <span className="inline-flex items-center gap-1 text-[11px] font-bold text-accent-text shrink-0">
-                      <Play size={11} />
-                      Iniciar
-                    </span>
-                  </button>
-                ))}
-                <button
-                  type="button"
-                  disabled={isPending}
-                  onClick={() => handleStartWorkout("Treino livre")}
-                  className="w-full h-9 px-3 rounded-xl border border-dashed border-line text-xs font-semibold text-muted hover:text-foreground cursor-pointer disabled:opacity-60"
-                >
-                  Iniciar treino livre
-                </button>
-              </div>
-            ) : (
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  disabled={isPending}
-                  onClick={() => handleStartWorkout("Treino livre")}
-                  className="h-10 rounded-xl bg-lima text-grafite text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60"
-                >
-                  <Play size={12} />
-                  Treino livre
-                </button>
-                <Link
-                  href="/treinos/novo"
-                  onClick={() => setQuickOpen(false)}
-                  className="h-10 rounded-xl border border-line bg-surface text-xs font-semibold text-foreground inline-flex items-center justify-center"
-                >
-                  Criar ficha
-                </Link>
-              </div>
-            )}
+            <button
+              type="button"
+              disabled={isPending}
+              onClick={() =>
+                handleStartWorkout(
+                  todayWorkout?.title ?? "Treino de hoje",
+                  todayWorkout?.routineId ?? undefined
+                )
+              }
+              className="h-10 px-4 rounded-full bg-lima text-grafite text-xs font-bold inline-flex items-center gap-1.5 shrink-0 cursor-pointer disabled:opacity-60"
+            >
+              <Play size={12} />
+              <span>{isPending ? "..." : "Iniciar"}</span>
+            </button>
           </div>
 
           <Link
@@ -301,20 +252,20 @@ export function MobileTopBar({
           </Link>
 
           <Link
-            href="/perfil?aba=salto"
+            href="/perfil?aba=publicacoes"
             onClick={() => setQuickOpen(false)}
             className="relative w-full min-h-[54px] px-4 py-3 rounded-2xl border border-line bg-foreground/[0.025] active:bg-foreground/[0.06] flex items-center gap-3 text-left transition-colors overflow-hidden"
           >
             <span className="selye-rail bg-emerald-400" aria-hidden="true" />
             <span className="w-10 h-10 rounded-xl bg-foreground/8 text-foreground flex items-center justify-center shrink-0">
-              <ArrowUpRight size={18} />
+              <MessageSquarePlus size={18} />
             </span>
             <div className="min-w-0">
               <p className="text-sm font-semibold text-foreground leading-tight">
-                Medir meu salto
+                Postar no meu perfil
               </p>
               <p className="text-xs text-muted mt-0.5 truncate">
-                Vídeo em câmera lenta e card
+                Compartilhe resultado, parceria ou foto
               </p>
             </div>
           </Link>
@@ -330,10 +281,10 @@ export function MobileTopBar({
             </span>
             <div className="min-w-0">
               <p className="text-sm font-semibold text-foreground leading-tight">
-                Postar na Turma
+                Abrir Turma
               </p>
               <p className="text-xs text-muted mt-0.5 truncate">
-                Compartilhe foto, treino ou resenha
+                Conversas, fios do CT e dupla
               </p>
             </div>
           </Link>
